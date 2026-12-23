@@ -335,6 +335,7 @@
       Object.assign(d, { x: Math.cos(a) * far, y: Math.sin(a) * far, vx: 0, vy: 0, tint: 0 });
     });
     V.raf = requestAnimationFrame(frame);
+    go.focus({ preventScroll: true });
   }
 
   function hide() {
