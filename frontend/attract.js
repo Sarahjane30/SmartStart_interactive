@@ -1,6 +1,5 @@
-/* Kiosk front page. An everyday object made of particles looks like one thing; a touch parts it and
-   shows the mixture inside. Left alone, it demonstrates itself: a lens drifts across the object,
-   then the mixture separates into peaks and re-forms as the next object. */
+/* Kiosk front page. An everyday object made of particles looks like one thing, then separates into
+   the parts it is made of and re-forms as the next object. A touch anywhere starts the story. */
 
 (function () {
   const root = document.getElementById("attract");
@@ -24,7 +23,7 @@
   ];
   const SHARE = [0.44, 0.72, 0.9, 1];
   const PEAK = [1.35, 0.95, 0.7, 0.42];
-  const HOLD = 6.4;
+  const HOLD = 4.8;
   const APART = 4.2;
   const LEAVE = 0.95;
   const TAP_SLOP = 14;
@@ -138,8 +137,6 @@
     cx: 0,
     cy: 0,
     r: 1,
-    lens: { x: 0, y: 0, k: 0 },
-    pointer: null,
     down: null,
     leave: null,
   };
@@ -199,30 +196,6 @@
     parts.classList.toggle("is-show", on);
   }
 
-  function moveLens(dt) {
-    let tx;
-    let ty;
-    let tk;
-    if (V.pointer) {
-      tx = V.pointer.x - V.cx;
-      ty = V.pointer.y - V.cy;
-      tk = V.apart ? 0 : 1;
-    } else {
-      const u = (V.cycle - 1.6) / (HOLD - 2.6);
-      tx = Math.cos(u * Math.PI * 1.5 + 2.6) * V.r * 0.42;
-      ty = Math.sin(u * Math.PI * 2.1 + 0.6) * V.r * 0.5;
-      tk = !V.apart && u > 0 && u < 1 && !reduce ? 0.9 : 0;
-    }
-    if (V.lens.k < 0.02) {
-      V.lens.x = tx;
-      V.lens.y = ty;
-    }
-    const k = 1 - Math.exp(-dt * 11);
-    V.lens.x += (tx - V.lens.x) * k;
-    V.lens.y += (ty - V.lens.y) * k;
-    V.lens.k += (tk - V.lens.k) * (1 - Math.exp(-dt * 6));
-  }
-
   function stepDots(dt) {
     const { points: pts, sway } = SUBJECTS[V.index];
     // A pill seen end-on is just a circle, so it sways where the round objects turn.
@@ -231,7 +204,6 @@
     const sy = Math.sin(yaw);
     const cp = Math.cos(0.24);
     const sp = Math.sin(0.24);
-    const reach = V.r * 0.46;
     for (let i = 0; i < COUNT; i += 1) {
       const d = dots[i];
       let tx;
@@ -250,16 +222,6 @@
         tx = x * persp * V.r;
         ty = -(p[1] * cp - z * sp) * persp * V.r;
         d.depth = z;
-        const dx = tx - V.lens.x;
-        const dy = ty - V.lens.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < reach && V.lens.k > 0.01) {
-          const f = smooth(1 - dist / reach) * V.lens.k;
-          const magnify = 0.95 * (1 - dist / reach) * V.lens.k;
-          tx += dx * magnify + Math.cos(V.t * 2 + d.phase) * f * V.r * 0.07;
-          ty += dy * magnify + Math.sin(V.t * 2.3 + d.phase) * f * V.r * 0.07;
-          tint = Math.min(1, f * 3);
-        }
       }
       d.tint += (tint - d.tint) * (1 - Math.exp(-dt * 7));
       const damp = 2 * Math.sqrt(d.stiff) * 0.82;
@@ -308,14 +270,6 @@
         ctx.drawImage(sprites[d.kind + 1], x - s / 2, y - s / 2, s, s);
       }
     }
-    if (V.lens.k > 0.02 && !V.leave) {
-      ctx.globalAlpha = 0.32 * V.lens.k;
-      ctx.strokeStyle = "#a9e6ff";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(V.cx + V.lens.x, V.cy + V.lens.y, V.r * 0.46, 0, TAU);
-      ctx.stroke();
-    }
     ctx.globalAlpha = 1;
   }
 
@@ -325,11 +279,9 @@
     V.last = now;
     V.t += dt;
     if (!V.leave) {
-      // Someone playing with the object keeps it on screen; the show resumes when they let go.
-      if (!V.pointer || V.apart) V.cycle += dt;
+      V.cycle += dt;
       if (!V.apart && V.cycle > HOLD) setApart(true);
       else if (V.apart && V.cycle > HOLD + APART) nextSubject();
-      moveLens(dt);
     }
     stepDots(dt);
     paint();
@@ -346,8 +298,7 @@
     cancelAnimationFrame(V.raf);
     root.hidden = false;
     root.classList.remove("is-leaving");
-    Object.assign(V, { on: true, last: 0, leave: null, pointer: null, down: null });
-    V.lens.k = 0;
+    Object.assign(V, { on: true, last: 0, leave: null, down: null });
     resize();
     nextSubject();
     dots.forEach((d) => {
@@ -379,25 +330,22 @@
   };
   root.addEventListener("pointerdown", (e) => {
     if (!e.isPrimary || e.button !== 0) return;
-    V.pointer = at(e);
-    V.down = { ...V.pointer, dragged: false };
+    V.down = { ...at(e), dragged: false };
   });
   root.addEventListener("pointermove", (e) => {
-    if (!e.isPrimary) return;
-    V.pointer = at(e);
-    if (V.down && Math.hypot(V.pointer.x - V.down.x, V.pointer.y - V.down.y) > TAP_SLOP) V.down.dragged = true;
+    if (!e.isPrimary || !V.down) return;
+    const p = at(e);
+    if (Math.hypot(p.x - V.down.x, p.y - V.down.y) > TAP_SLOP) V.down.dragged = true;
   });
   root.addEventListener("pointerup", (e) => {
     if (!e.isPrimary) return;
     const tapped = V.down && !V.down.dragged;
     const p = at(e);
     V.down = null;
-    if (e.pointerType !== "mouse") V.pointer = null;
     if (tapped) start(p.x, p.y);
   });
   ["pointercancel", "pointerleave"].forEach((type) =>
     root.addEventListener(type, () => {
-      V.pointer = null;
       V.down = null;
     })
   );
