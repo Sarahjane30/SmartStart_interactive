@@ -42,7 +42,7 @@ Demo logins: iCIMS `hr.demo` / `hr-demo-2026` · ServiceNow `it.demo` / `it-demo
 | Layer | Status | Role |
 |------:|:------:|------|
 | **1** | Done | Synthetic data + 5-stage state engine |
-| **3** | Done | What is Waters? (Intern / FTE explorer) |
+| **3** | Done | What is Waters? (conference kiosk) |
 | **4** | Done | IRA intelligence (knowledge · context · action · predictive · orchestration) |
 | **IRA desktop** | Done | Independent PySide6 companion over `/api/ira/*` |
 
@@ -57,11 +57,25 @@ python -m pip install -e ".[dev]"
 uvicorn backend.main:app --reload --port 8000
 ```
 
-- **Portal (start here):** http://127.0.0.1:8000/ — pick a synthetic Intern or FTE
-- **What is Waters?:** http://127.0.0.1:8000/employee (opens after picking a profile)
+- **Kiosk (start here):** http://127.0.0.1:8000/ — front page, then the What is Waters? story
+- **IRA sign-in:** http://127.0.0.1:8000/ira/sign-in — opened by the IRA desktop app only
 - API docs: http://127.0.0.1:8000/docs
 
-The web app is Waters-only for joiners. IRA remains a separate desktop companion over `/api/ira/*`.
+IRA remains a separate desktop companion over `/api/ira/*`.
+
+## Running the conference kiosk
+
+The kiosk is designed for **landscape** screens and needs no internet once installed. On the kiosk PC:
+
+1. Start the server without `--reload`: `python -m uvicorn backend.main:app --port 8000`
+2. Open the page full screen, for example on Windows:
+   `start msedge --kiosk http://127.0.0.1:8000 --edge-kiosk-type=fullscreen`
+
+Leave the server on its default address (`127.0.0.1`). The other APIs have no sign-in, so do not
+expose the port to the venue network.
+
+If a visitor walks away, the story asks "Still exploring?" after 75 quiet seconds (twice that during
+a film) and returns to the front page 15 seconds later. Change the wait with `/?idle=120`.
 
 ## Layer 4 API
 
@@ -87,7 +101,7 @@ The web app is Waters-only for joiners. IRA remains a separate desktop companion
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/api/joiners` | Synthetic roster for the sign-in picker |
+| GET | `/api/joiners` | Synthetic roster for the IRA sign-in picker |
 | GET | `/api/joiners/{id}` | Joiner detail + documents + IT ticket |
 | GET | `/api/metrics/summary` | Cohort aggregates |
 | POST | `/api/admin/regenerate` | Rebuild the in-memory cohort (demo) |
@@ -107,10 +121,13 @@ backend/
   intelligence.py         # Blockers, briefing, next actions for IRA
   knowledge_sources.py    # Approved sources IRA answers from
 frontend/
-  portal.html             # Sign-in picker
-  employee.html           # What is Waters? experience
+  kiosk.html              # Front page + What is Waters? story
+  attract.js              # Animated front page
+  kiosk.js                # Starts, resets and times out each visit
+  kiosk.css
+  ira-sign-in.html        # Sign-in for the IRA desktop app
   style.css
-  employee.js             # Boots the Waters machine
+  fonts/                  # Local copies, so no internet is needed
   waters-machine.js       # Full-screen Waters story
 tests/
 ```

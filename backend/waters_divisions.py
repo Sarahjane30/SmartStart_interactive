@@ -305,7 +305,7 @@ UNIVERSE = {
                     "title": "Label",
                     "heading": "Tag the cells",
                     "text": "Antibodies carrying fluorescent tags are added to the sample. Each antibody binds one specific marker on the cell surface, so different cell types light up in different colours. Cells without that marker stay dark.",
-                    "try": "Click the sample tube to watch the antibodies bind.",
+                    "try": "Tap the sample tube to watch the antibodies bind.",
                 },
                 {
                     "id": "interrogate",
@@ -319,7 +319,7 @@ UNIVERSE = {
                     "title": "Analyse",
                     "heading": "One cell, one dot",
                     "text": "Every cell becomes a dot on a plot of its signals. Cells with the same markers cluster together, and scientists draw gates around each cluster to count that population. Real instruments measure thousands of cells every second.",
-                    "try": "Click a cluster on the plot, or choose a population below, to gate it.",
+                    "try": "Tap a cluster on the plot, or choose a population below, to gate it.",
                 },
             ],
         },

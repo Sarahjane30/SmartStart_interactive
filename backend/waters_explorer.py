@@ -1,14 +1,11 @@
-"""Waters // How it all connects — content for the employee "explore the machine" experience.
+"""Waters // How it all connects — content for the "What is Waters?" conference kiosk.
 
-Company facts come only from public Waters sources (listed in SOURCES). The personal
-chain at the end is built from the joiner's own SmartStart record — no extra dataset.
+Company facts come only from public Waters sources (listed in SOURCES). Visitors are anonymous,
+so the story ends with a choice from everyday life rather than anyone's record.
 """
 
 from __future__ import annotations
 
-import os
-
-from backend.database import DataStore, store
 from backend.models import Joiner, RoleType
 from backend.team_directory import _DEFAULT, _TEAMS
 from backend.waters_divisions import BEYOND_LCMS, DIVISION_SOURCES, DIVISIONS, IMPACT_DIVISIONS, IMPACT_MORE, TOGETHER, UNIVERSE
@@ -176,7 +173,7 @@ TECHNOLOGY = {
 }
 
 SITES = (
-    {"id": "milford", "name": "Milford", "country": "USA", "lat": 42.14, "lon": -71.52,
+    {"id": "milford", "name": "Milford", "country": "USA", "lat": 42.14, "lon": -71.52, "hq": True,
      "what": "Global headquarters in Massachusetts."},
     {"id": "wilmslow", "name": "Wilmslow", "country": "UK", "lat": 53.33, "lon": -2.23,
      "what": "One of Waters' listed global locations, near Manchester."},
@@ -218,80 +215,106 @@ PEOPLE = {
     "lead": "Waters isn't one kind of job. It's an ecosystem of people, technology and science.",
 }
 
-_DEPT = {
-    "Engineering": ("Technology & Product Development", "software"),
-    "Product": ("Technology & Product Development", "software"),
-    "Data Science": ("Data & Analytics", "data"),
-    "Data Engineering": ("Data & Analytics", "data"),
-    "IT Infrastructure": ("Information Technology", "engineers"),
-    "Security": ("Information Technology", "engineers"),
-    "Human Resources": ("People & Culture", "hr"),
-    "Finance": ("Business Operations", "business"),
-    "Operations": ("Business Operations", "operations"),
-    "Marketing": ("Commercial", "sales"),
-    "Sales": ("Commercial", "sales"),
+_BUSINESS_AREA = {
+    "Engineering": "Technology & Product Development",
+    "Product": "Technology & Product Development",
+    "Data Science": "Data & Analytics",
+    "Data Engineering": "Data & Analytics",
+    "IT Infrastructure": "Information Technology",
+    "Security": "Information Technology",
+    "Human Resources": "People & Culture",
+    "Finance": "Business Operations",
+    "Operations": "Business Operations",
+    "Marketing": "Commercial",
+    "Sales": "Commercial",
 }
 
-IRA_ACTIONS = (
-    {"label": "Done — back to portal"},
-)
+YOU = {
+    "id": "you",
+    "index": "06",
+    "label": "Where you meet Waters",
+    "title": "And you?",
+    "lead": "Pick something from your own day and follow it back to the science.",
+    "choices": [
+        {
+            "id": "water",
+            "name": "I drank some water",
+            "short": "A glass of water",
+            "division": "Analytical Sciences",
+            "science": "Chromatography and mass spectrometry",
+            "check": "PFAS and other contaminants",
+            "line": "Labs separate a water sample, then weigh what's in it, to find contaminants you could never see or taste.",
+        },
+        {
+            "id": "vaccine",
+            "name": "I've had a vaccine",
+            "short": "A vaccine",
+            "division": "Biosciences",
+            "science": "Flow cytometry",
+            "check": "How immune cells respond",
+            "line": "Vaccine researchers read immune cells one at a time to see which ones respond, and how.",
+        },
+        {
+            "id": "infection",
+            "name": "I've been tested for an infection",
+            "short": "An infection test",
+            "division": "Advanced Diagnostics",
+            "science": "Identification and susceptibility testing",
+            "check": "What's causing it, and what will treat it",
+            "line": "Clinical labs detect the organism, name it, then find the medicine that will stop it.",
+        },
+        {
+            "id": "battery",
+            "name": "I charged my phone",
+            "short": "A phone battery",
+            "division": "Materials Sciences",
+            "science": "Thermal analysis",
+            "check": "How battery materials handle heat",
+            "line": "Battery makers heat tiny samples under control to learn when a material stays stable and when it doesn't.",
+        },
+    ],
+}
+
+FINALE = {
+    "line": "Now you know what's inside.",
+    "sub": "Every day, labs around the world use Waters technology to answer that same question.",
+}
 
 
-def home_site() -> dict:
-    site_id = os.environ.get("SMARTSTART_HOME_SITE", "bengaluru").lower()
-    return next((s for s in SITES if s["id"] == site_id), SITES[-1])
-
-
-def role_title(j: Joiner) -> str:
-    return f"{j.department} {'Intern' if j.role_type == RoleType.INTERN else 'Associate'}"
-
-
-def your_place(j: Joiner) -> dict:
-    area, node = _DEPT.get(j.department, ("Business Operations", "business"))
-    team = _TEAMS.get(j.department, _DEFAULT)[0]
-    title = role_title(j)
-    site = home_site()
+def _choice(c: dict) -> dict:
     return {
-        "id": "you",
-        "index": "06",
-        "label": "Your place in the machine",
-        "title": "And you?",
-        "name": j.name,
-        "role_title": title,
-        "department": j.department,
-        "team": team,
-        "manager": j.manager_name,
-        "mentor": j.mentor_name,
-        "learning_track": j.learning_track,
-        "site": site["name"],
-        "node": node,
+        **c,
         "chain": [
-            {"level": "Company", "name": "Waters"},
-            {"level": "Business area", "name": area},
-            {"level": "Department", "name": j.department},
-            {"level": "Your team", "name": f"{team} · with {j.manager_name}"},
-            {"level": "Your role", "name": title},
-            {"level": "You", "name": j.name},
+            {"level": "Company", "name": COMPANY["name"]},
+            {"level": "Division", "name": c["division"]},
+            {"level": "The science", "name": c["science"]},
+            {"level": "What it checks", "name": c["check"]},
+            {"level": "You", "name": c["short"]},
         ],
-        "note": "Company facts are public; your chain comes from your SmartStart record.",
     }
 
 
-def build(joiner_id: str, db: DataStore | None = None) -> dict:
-    j = (db or store).get_joiner(joiner_id)
-    if j is None:
-        raise KeyError(joiner_id)
-    you = your_place(j)
-    world = {**WORLD, "sites": [{**s, "home": s["id"] == home_site()["id"]} for s in SITES]}
-    people = {**PEOPLE, "nodes": [{**n, "yours": n["id"] == you["node"]} for n in PEOPLE_NODES]}
+def your_place(j: Joiner) -> dict:
+    """Where a joiner sits in the company, for IRA's personal context."""
+    return {
+        "role_title": f"{j.department} {'Intern' if j.role_type == RoleType.INTERN else 'Associate'}",
+        "team": _TEAMS.get(j.department, _DEFAULT)[0],
+        "business_area": _BUSINESS_AREA.get(j.department, "Business Operations"),
+    }
+
+
+def build() -> dict:
     return {
         "title": "Waters // How it all connects",
         "company": COMPANY,
-        "components": [SCIENCE, IMPACT, TECHNOLOGY, world, people, you],
-        "ira": {
-            "line": "That's Waters — and where you fit in the machine. Replay anytime, or pick another profile from the portal.",
-            "actions": list(IRA_ACTIONS),
-        },
+        "components": [
+            SCIENCE,
+            IMPACT,
+            TECHNOLOGY,
+            {**WORLD, "sites": list(SITES)},
+            {**PEOPLE, "nodes": list(PEOPLE_NODES)},
+            {**YOU, "choices": [_choice(c) for c in YOU["choices"]]},
+        ],
+        "finale": FINALE,
         "sources": list(SOURCES),
-        "synthetic_note": you["note"],
     }

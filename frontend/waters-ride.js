@@ -938,7 +938,7 @@
   function ch05(t) {
     side05(t, 1);
     whisper("SAME FLOW.  THREE PERSONALITIES.", 28, S.h - 34, bell(t, 0.04, 0.5, 0.05) * 0.55);
-    whisper("HOVER A MOLECULE", S.w / 2, S.h * 0.93, bell(t, 0.3, 0.9, 0.05) * 0.4, { align: "center", track: 0.5 });
+    whisper("TOUCH A MOLECULE", S.w / 2, S.h * 0.93, bell(t, 0.3, 0.9, 0.05) * 0.4, { align: "center", track: 0.5 });
   }
 
   /* ---------- 06 · the world stretches, BOOM, the graph is born ---------- */
@@ -1174,7 +1174,7 @@
           const lab = `${p.mol.short}   tR ${p.mol.rt.toFixed(1)} min`;
           const hv = S.hoverPeak === p.i;
           whisper(lab, X, Y - 34, grow * (hv ? 1 : 0.55), { align: "center", weight: hv ? 600 : 500, color: hv ? p.mol.color : [200, 216, 245] });
-          if (hv) S.tip = `${p.mol.short} · ${p.mol.trait} — ${p.mol.line} Click to follow it back.`;
+          if (hv) S.tip = `${p.mol.short} · ${p.mol.trait} — ${p.mol.line} Tap to follow it back.`;
         });
       }
       if (only != null && t < 0.52) {
@@ -1192,7 +1192,7 @@
         }
       }
       whisper("CHROMATOGRAM  ·  ABSORBANCE  /  TIME", 28, 70, grow * (1 - iso) * 0.5);
-      whisper(S.peak == null ? "CLICK A PEAK" : "", w / 2, h * 0.9, bell(t, 0.08, 0.3, 0.04) * 0.6, { align: "center", track: 0.5 });
+      whisper(S.peak == null ? "TAP A PEAK" : "", w / 2, h * 0.9, bell(t, 0.08, 0.3, 0.04) * 0.6, { align: "center", track: 0.5 });
       whisper("MOVE CLOSE — THE PEAKS LEAN TOWARD YOU", 28, h - 34, bell(t, 0.1, 0.3, 0.04) * 0.4);
     }
     const mol = PEAKS[selectedPeak()].mol;
@@ -1550,14 +1550,14 @@
         const hv = S.hoverIon === i;
         whisper(`m/z ${n.mz.toFixed(1)}`, p.x + 14, p.y - 12, hv ? 1 : 0.45, { weight: hv ? 600 : 500, color: [255, 215, 245] });
         if (hv) {
-          S.tip = `m/z ${n.mz.toFixed(1)} · ${n.i === 0 ? "[M+H]⁺ — the whole molecule, charged" : "a fragment"} · click to TRACE ION`;
+          S.tip = `m/z ${n.mz.toFixed(1)} · ${n.i === 0 ? "[M+H]⁺ — the whole molecule, charged" : "a fragment"} · tap to trace it`;
           ctx.strokeStyle = rgba(WHITE, 0.6);
           ctx.beginPath();
           ctx.arc(p.x, p.y, 22, 0, TAU);
           ctx.stroke();
         }
       });
-      whisper("CLICK AN ION", w / 2, h * 0.9, bell(t, 0.06, 0.46, 0.05) * 0.6, { align: "center", track: 0.5, color: [255, 210, 245] });
+      whisper("TAP AN ION", w / 2, h * 0.9, bell(t, 0.06, 0.46, 0.05) * 0.6, { align: "center", track: 0.5, color: [255, 210, 245] });
     } else if (tracedScreen) {
       const a = lock * (1 - win(t, 0.86, 0.9));
       ctx.save();
@@ -2211,8 +2211,8 @@
       <button type="button" class="wr-mode"></button>
       <div class="wr-chap"><span class="wr-chap-no">00</span><span class="wr-chap-name"></span></div>
       <div class="wr-rail" aria-hidden="true"><i class="wr-rail-fill"></i></div>
-      <div class="wr-cue"><span>SCROLL</span><i></i></div>
-      <button type="button" class="wr-esc" aria-label="Leave the ride">ESC</button>
+      <div class="wr-cue"><span>SWIPE OR SCROLL</span><i></i></div>
+      <button type="button" class="wr-esc" aria-label="Leave the film">EXIT</button>
       <div class="wr-tip" role="status"></div>`;
     document.body.appendChild(root);
     cv = root.querySelector(".wr-canvas");

@@ -2,26 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SmartStart — What is Waters?</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=137" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>What is Waters?</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/fonts/fonts.css?v=1" />
+  <link rel="stylesheet" href="/static/style.css?v=138" />
+  <link rel="stylesheet" href="/static/kiosk.css?v=1" />
 </head>
-<body class="employee-page waters-only-page">
-  <div id="waters-boot" class="waters-boot" aria-live="polite">
-    <div class="brand">
-      <div class="brand-mark">SS</div>
-      <div>
-        <div class="brand-name">SmartStart</div>
-        <div class="brand-sub">What is Waters?</div>
-      </div>
-    </div>
-    <p id="waters-boot-msg" class="muted">Opening the Waters story…</p>
-    <p id="load-error" class="load-error" hidden></p>
-    <button type="button" class="btn-link" id="sign-out-btn">Back to portal</button>
-  </div>
+<body class="kiosk">
+  <section class="at" id="attract" aria-label="What is Waters?">
+    <canvas class="at-canvas" aria-hidden="true"></canvas>
+    <p class="at-brand">Waters</p>
+    <h1 class="at-title"><span>What's really inside</span><em class="at-subject">your water?</em></h1>
+    <button type="button" class="at-go"><i aria-hidden="true"></i><span>Touch to look inside</span></button>
+    <ul class="at-parts" aria-hidden="true"></ul>
+    <p class="at-note">Illustration, not instrument data</p>
+  </section>
 
   <div class="wm" id="wm" role="dialog" aria-modal="true" aria-label="Waters — how it all connects" hidden>
     <canvas class="wm-canvas" aria-hidden="true"></canvas>
@@ -35,7 +31,8 @@
       <nav class="wm-rail" aria-label="Chapters"></nav>
       <div class="wm-top-actions">
         <button type="button" class="wm-src-btn">Sources</button>
-        <button type="button" class="wm-close" aria-label="Close">×</button>
+        <button type="button" class="wm-open-skip">Skip intro</button>
+        <button type="button" class="wm-close" aria-label="Back to the start">×</button>
       </div>
     </header>
 
@@ -120,41 +117,47 @@
     <div class="wm-you-float" aria-hidden="true"></div>
 
     <section class="wm-finale" hidden>
-      <canvas class="wm-ira-orb" aria-hidden="true"></canvas>
-      <p class="wm-ira-name">Waters</p>
-      <h2 class="wm-ira-line"></h2>
-      <p class="wm-ira-sub"></p>
-      <div class="wm-ira-actions"></div>
-      <ol class="wm-journey">
-        <li class="is-done">What is Waters?</li>
-        <li class="is-done">Where you fit</li>
-      </ol>
-      <button type="button" class="wm-replay">Replay the machine</button>
+      <canvas class="wm-end-orb" aria-hidden="true"></canvas>
+      <p class="wm-end-name">Waters</p>
+      <h2 class="wm-end-line"></h2>
+      <p class="wm-end-sub"></p>
+      <div class="wm-end-actions">
+        <button type="button" class="wm-cta primary wm-end-done">Finish</button>
+        <button type="button" class="wm-cta wm-replay">Play it again</button>
+      </div>
     </section>
 
     <div class="wm-hint"></div>
 
     <aside class="wm-sources" hidden>
       <header><strong>Public sources</strong><button type="button" class="wm-sources-close" aria-label="Close sources">×</button></header>
-      <p>Company facts come from public Waters information. Your place in the machine comes from your SmartStart record.</p>
+      <p>Company facts come from public Waters information.</p>
       <ul class="wm-sources-list"></ul>
     </aside>
   </div>
 
-  <script src="/static/session.js?v=19"></script>
+  <div class="kk-idle" id="still-there" role="alertdialog" aria-modal="true" aria-labelledby="still-there-title" hidden>
+    <div class="kk-idle-card">
+      <h2 id="still-there-title">Still exploring?</h2>
+      <p>Starting over in <b class="kk-idle-count">15</b></p>
+      <button type="button" class="wm-cta primary">Keep going</button>
+    </div>
+  </div>
+
   <script src="/static/ira-globe.js?v=26"></script>
   <script src="/static/waters-gfx3d.js?v=4"></script>
   <script src="/static/waters-ride-world.js?v=4"></script>
-  <script src="/static/waters-ride.js?v=8"></script>
-  <script src="/static/waters-ride-observe.js?v=5"></script>
-  <script src="/static/waters-ride-play.js?v=3"></script>
+  <script src="/static/waters-ride.js?v=9"></script>
+  <script src="/static/waters-ride-observe.js?v=6"></script>
+  <script src="/static/waters-ride-play.js?v=4"></script>
   <script src="/static/waters-ride-areas.js?v=2"></script>
   <script src="/static/waters-sim.js?v=2"></script>
   <script src="/static/waters-areas.js?v=3"></script>
   <script src="/static/waters-universe.js?v=11"></script>
   <script type="importmap">{"imports":{"three":"/static/vendor/three/three.module.min.js","three/addons/":"/static/vendor/three/addons/"}}</script>
   <script type="module" src="/static/waters-drink3d.js?v=4"></script>
-  <script src="/static/waters-machine.js?v=63"></script>
-  <script src="/static/employee.js?v=43"></script>
+  <script src="/static/waters-machine.js?v=64"></script>
+  <script src="/static/attract.js?v=1"></script>
+  <script src="/static/kiosk.js?v=1"></script>
 </body>
 </html>

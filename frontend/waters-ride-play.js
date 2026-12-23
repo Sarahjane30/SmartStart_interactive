@@ -317,7 +317,7 @@
       txt(m.trait.toUpperCase(), x, ny + 26, { size: 12, weight: 600, mono: true, track: 0.16, align: "center", color: m.color, alpha: la });
       wrap(m.line, 15, 400, cw - 10).forEach((ln, k) => txt(ln, x, ny + 52 + k * 21, { size: 15, align: "center", alpha: la * 0.72 }));
     });
-    if (chosen == null) hint("CLICK A MOLECULE TO BECOME IT", h * 0.9, ta);
+    if (chosen == null) hint("TAP A MOLECULE TO BECOME IT", h * 0.9, ta);
   }
 
   /* ---------- 1 · the machine: one instrument that comes apart ---------- */
@@ -559,7 +559,7 @@
     const ca = sm(win(t, 0.34, 0.48)) * (1 - sm(win(t, 0.52, 0.64)));
     if (!PL.injected) {
       card("STAGE 2 · THE INJECTOR", "Turn the valve.", "You're waiting in the sample loop, the coil beside the valve, with the other molecules. Turn the handle from LOAD to INJECT: the rotor's grooves re-route the solvent through the loop.", ca, { accent: myColor() });
-      hint("DRAG THE HANDLE ROUND  ·  OR CLICK THE VALVE", h - 30, ca);
+      hint("DRAG THE HANDLE ROUND  ·  OR TAP THE VALVE", h - 30, ca);
     } else {
       card("STAGE 2 · THE INJECTOR", "Injected.", "The solvent stream, pushed by the pump at around 600 bar, sweeps the whole sample, you included, toward the column.", ca, { accent: myColor() });
     }

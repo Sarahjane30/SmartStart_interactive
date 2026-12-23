@@ -1,14 +1,17 @@
-"""Employee portal + Waters-only frontend tests."""
+"""Workspace API and kiosk frontend tests."""
 
 from __future__ import annotations
+
+import re
 
 from fastapi.testclient import TestClient
 
 from backend.main import app
+from ira.client import SmartStartClient
 
 
 def test_employee_workspace_consult_and_team():
-    """Workspace API still serves IRA / data consumers even though the web UI is Waters-only."""
+    """Workspace API still serves IRA / data consumers even though the web UI is the Waters kiosk."""
     with TestClient(app) as client:
         joiners = client.get("/api/joiners").json()
         intern = next(j for j in joiners if j["role_type"] == "INTERN")
@@ -37,32 +40,33 @@ def test_employee_workspace_consult_and_team():
         assert client.get("/api/employee/SYN-J-MISSING/workspace").status_code == 404
 
 
-def test_employee_frontend_is_waters_only():
+def test_front_page_is_the_kiosk_and_needs_no_sign_in():
     with TestClient(app) as client:
-        portal = client.get("/")
-        assert portal.status_code == 200
-        assert "employee-select" in portal.text
-        assert "Explore What is Waters?" in portal.text
-        assert "Command Center" not in portal.text
-
-        page = client.get("/employee")
+        page = client.get("/")
         assert page.status_code == 200
-        assert "What is Waters?" in page.text
-        assert 'id="wm"' in page.text
-        assert "waters-machine.js" in page.text
-        assert "sign-out-btn" in page.text
-        assert 'data-tab="learning"' not in page.text
-        assert 'data-tab="ask"' not in page.text
-        assert 'data-tab="people"' not in page.text
-        assert 'data-tab="team"' not in page.text
-        assert "feedback-form" not in page.text
-        assert "chat-form" not in page.text
+        assert 'id="attract"' in page.text and 'id="wm"' in page.text
+        assert "employee-select" not in page.text
+        assert "/ira/sign-in" not in page.text
+        assert client.get("/employee").status_code == 404
 
-        js = client.get("/static/employee.js")
-        assert js.status_code == 200
-        assert "requireEmployeeSession" in js.text
-        assert "watersMachine" in js.text
-        assert "openWaters" in js.text
-        assert "/api/learningtrack/" not in js.text
-        assert "/api/chatbot/" not in js.text
-        assert "loadWorkspace" not in js.text
+
+def test_kiosk_works_without_the_internet():
+    """Every asset the page and its stylesheets load is served by this app."""
+    with TestClient(app) as client:
+        page = client.get("/").text
+        assets = [a for a in re.findall(r'(?:src|href)="([^"]+)"', page) if a != "data:,"]
+        assert assets
+        for sheet in [a for a in assets if ".css" in a]:
+            assets += re.findall(r"url\((/[^)]+|https?:[^)]+)\)", client.get(sheet).text)
+        for asset in assets:
+            assert asset.startswith("/static/"), asset
+            assert client.get(asset).status_code == 200, asset
+
+
+def test_ira_desktop_keeps_its_sign_in_page():
+    with TestClient(app) as client:
+        assert SmartStartClient(base_url="http://kiosk").sign_in_url() == "http://kiosk/ira/sign-in"
+        page = client.get("/ira/sign-in")
+        assert page.status_code == 200
+        assert "employee-select" in page.text
+        assert "/api/ira/session" in client.get("/static/ira-sign-in.js").text

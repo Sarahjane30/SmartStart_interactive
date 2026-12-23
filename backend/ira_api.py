@@ -185,7 +185,7 @@ def build_ira_context(joiner_id: str, db: DataStore | None = None) -> dict:
         "employee": {
             "role_title": place["role_title"],
             "team": place["team"],
-            "business_area": place["chain"][1]["name"],
+            "business_area": place["business_area"],
             "id": profile.id,
             "name": profile.name,
             "email": str(profile.email),

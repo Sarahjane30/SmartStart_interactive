@@ -97,21 +97,6 @@ def test_layer3_seed_stable_and_frontend():
         health = client.get("/health").json()
         assert health["layer"] in {"3", "4"}
 
-        page = client.get("/employee")
-        assert page.status_code == 200
-        assert "What is Waters?" in page.text
-        assert 'id="wm"' in page.text
-        assert "feedback-form" not in page.text
-
-        js = client.get("/static/employee.js")
-        assert js.status_code == 200
-        assert "watersMachine" in js.text
-        assert "requireEmployeeSession" in js.text
-
-        css = client.get("/static/style.css")
-        assert css.status_code == 200
-        assert ".wm" in css.text
-
         # Feedback clears on regenerate
         client.post(
             "/api/feedback",

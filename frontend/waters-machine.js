@@ -1,6 +1,6 @@
-/* Waters // How it all connects — full-screen interactive machine for new joiners.
-   Motion is the navigation: hover lights a part, click isolates it, click again zooms,
-   scroll travels through the story, and it ends with the joiner's own place + IRA. */
+/* Waters // How it all connects — full-screen interactive machine for kiosk visitors.
+   Motion is the navigation: tap a part to isolate it, tap again to zoom, swipe or scroll to
+   travel through the story. It ends with something from the visitor's own day. */
 
 (function () {
   const root = document.getElementById("wm");
@@ -9,7 +9,6 @@
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const TAU = Math.PI * 2;
   const DEG = Math.PI / 180;
-  const THEME_KEY = "wm-theme-brand";
   const PALETTE = {
     night: {
       cyan: [96, 214, 255],
@@ -49,20 +48,6 @@
       C[k][1] = src[k][1];
       C[k][2] = src[k][2];
     });
-  }
-  function readBrandPref() {
-    try {
-      return localStorage.getItem(THEME_KEY) === "1";
-    } catch {
-      return false;
-    }
-  }
-  function writeBrandPref(on) {
-    try {
-      localStorage.setItem(THEME_KEY, on ? "1" : "0");
-    } catch {
-      /* ignore quota / private mode */
-    }
   }
   const lerp = (a, b, k) => a + (b - a) * k;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -106,10 +91,10 @@
     you: { pos: [0, -1.9, 1.4], hit: [0.42, 0.42], label: [0, 0.4, 0], zoom: [1.05, 1.05] },
   };
   const HINTS = {
-    overview: "Move to look around · hover a part to light it up · click to open · scroll to travel",
-    active: "Click the part again to zoom · scroll or → for next · Esc to step back",
-    deep: "Scroll or → for next · Esc to step back",
-    universe: "Choose an area to explore · scroll or ↓ for the next chapter · Esc to step back",
+    overview: "Tap any part to open it · swipe or scroll to travel",
+    active: "Tap the part again to zoom · swipe or scroll for next",
+    deep: "Swipe or scroll for next",
+    universe: "Choose an area to explore · swipe or scroll for the next chapter",
   };
 
   const fib = (n) =>
@@ -168,6 +153,8 @@
     closing: 0,
     youT: 0,
     youStage: 0,
+    choice: null,
+    chainT: 0,
     chamber: -1,
     division: 0,
     site: null,
@@ -181,7 +168,7 @@
     fx: {},
     proj: {},
     dust: [],
-    iraOrb: null,
+    endOrb: null,
     brand: false,
     hud: 1,
     opening: false,
@@ -823,7 +810,7 @@
     if (o.sites === false) return R;
 
     const sites = S.data?.components.find((c) => c.id === "world")?.sites || [];
-    const home = sites.find((s) => s.home);
+    const hub = sites.find((s) => s.hq);
     S.proj.sites = {};
     const sitePts = {};
     sites.forEach((s) => {
@@ -832,17 +819,17 @@
       sitePts[s.id] = p3;
       const front = p.z >= pc.z - 0.05;
       S.proj.sites[s.id] = { x: p.x, y: p.y, front };
-      const col = s.home ? C.amber : C.cyan;
+      const col = s.hq ? C.amber : C.cyan;
       const sel = S.site === s.id;
       const pulse = 0.6 + 0.4 * Math.sin(S.t * 3 + s.lat);
       glow(p.x, p.y, (sel ? 0.3 : 0.18) * p.s * (0.8 + pulse * 0.4), col, (front ? 0.9 : 0.2) * a);
       dot(p.x, p.y, 0.03 * p.s, C.ice, (front ? 1 : 0.3) * a);
     });
-    if (open > 0.3 && home) {
+    if (open > 0.3 && hub) {
       sites
-        .filter((s) => !s.home)
+        .filter((s) => !s.hq)
         .forEach((s, i) => {
-          const a3 = sitePts[home.id];
+          const a3 = sitePts[hub.id];
           const b3 = sitePts[s.id];
           const mid = mix(a3, b3, 0.5);
           const lift = add(P, mix([0, 0, 0], [mid[0] - P[0], mid[1] - P[1], mid[2] - P[2]], 1.45));
@@ -894,8 +881,8 @@
       const n = nodes[i];
       if (!n) return;
       S.proj.nodes[n.id] = { x: p.x, y: p.y, front: true };
-      const col = n.yours ? C.amber : S.node === n.id ? C.cyan : C.ice;
-      const size = (n.yours ? 0.09 : 0.065) * p.s * (S.node === n.id ? 1.3 : 1);
+      const col = S.node === n.id ? C.cyan : C.ice;
+      const size = 0.065 * p.s * (S.node === n.id ? 1.3 : 1);
       glow(p.x, p.y, size * 3.5, col, 0.55 * a);
       dot(p.x, p.y, size * 0.55, col, a);
     });
@@ -919,8 +906,8 @@
     strokePts(ring(P, isActive ? 0.28 : 0.16, 1.3, 0.2, S.t * 0.9, 40), C.amber, 0.55 * a * born, 1, p.z, 0.3);
 
     if (!isActive) return;
-    const chain = S.data?.components.find((c) => c.id === "you")?.chain || [];
-    const prog = ease((S.youT - 3.2) / 2.6);
+    const chain = S.choice?.chain || [];
+    const prog = ease(S.chainT / 2.6);
     if (prog <= 0) return;
     const path = youPath();
     const pts = [];
@@ -931,7 +918,8 @@
     strokePts(pts, C.amber, 0.9, 1.6, undefined);
     const head = pts[pts.length - 1];
     if (prog < 1) glow(head.x, head.y, 0.25 * head.s, C.amber, 0.9);
-    ctx.font = "600 11px 'IBM Plex Mono', monospace";
+    const fs = Math.max(11, Math.round(S.h / 66));
+    ctx.font = `600 ${fs}px 'IBM Plex Mono', monospace`;
     ctx.textBaseline = "middle";
     const n = chain.length;
     chain
@@ -946,9 +934,9 @@
         if (i === 0 || i === n - 1 || S.narrow) return;
         ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = rgba(C.ice, 0.85);
-        ctx.fillText(c.name.toUpperCase(), q.x + 14, q.y);
+        ctx.fillText(c.name.toUpperCase(), q.x + fs * 1.3, q.y);
         ctx.fillStyle = rgba(C.amber, 0.7);
-        ctx.fillText(c.level.toUpperCase(), q.x + 14, q.y - 14);
+        ctx.fillText(c.level.toUpperCase(), q.x + fs * 1.3, q.y - fs * 1.3);
         ctx.globalCompositeOperation = "lighter";
       });
   }
@@ -1826,7 +1814,7 @@
     resize();
     OP.after = OP.st.B === KI.core ? 1 : 0.4;
     root.classList.remove("is-opening");
-    setBrandTheme(S.brand, { persist: false });
+    setBrandTheme(S.brand);
     S.assemble = land ? 0.55 : 0;
     S.intro = true;
     S.wheelAcc = 0;
@@ -3036,7 +3024,7 @@
 
   function targets() {
     const active = S.active;
-    const youLit = active === "you" && S.youT > 5.4;
+    const youLit = active === "you" && S.chainT > 2.2;
     if (S.opening) {
       ORDER.forEach((id) => Object.assign(S.fx[id], { ta: 0, tk: 1, topen: 0 }));
       S.fx.core.ta = 0;
@@ -3109,7 +3097,10 @@
     S.t += dt * speed;
     S.assemble = S.opening ? 0 : Math.min(1, S.assemble + dt / (reduce ? 0.2 : 2.4));
     S.closing = clamp(S.closing + (S.finale ? dt / 1.4 : -dt / 0.8), 0, 1);
-    if (S.active === "you") S.youT += dt;
+    if (S.active === "you") {
+      S.youT += dt;
+      if (S.choice) S.chainT += dt;
+    }
     S.smx = lerp(S.smx, S.mx, Math.min(1, dt * 3));
     S.smy = lerp(S.smy, S.my, Math.min(1, dt * 3));
 
@@ -3204,12 +3195,12 @@
         const c = comp(id);
         return `<button type="button" class="wm-rail-btn" data-step="${i}" title="${esc(c.label)}"><span>${c.index}</span><em>${esc(c.label)}</em></button>`;
       }).join("") +
-      `<button type="button" class="wm-rail-btn wm-rail-ira" data-step="6" title="IRA"><span>IRA</span><em>What's next</em></button>`;
+      `<button type="button" class="wm-rail-btn wm-rail-end" data-step="6" title="Finish"><span>07</span><em>Finish</em></button>`;
     els.rail.querySelectorAll(".wm-rail-btn").forEach((b) =>
       b.addEventListener("click", () => (b.dataset.step === "open" ? enterOpening(0) : goStep(Number(b.dataset.step))))
     );
     els.sources.querySelector(".wm-sources-list").innerHTML = S.data.sources
-      .map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`)
+      .map((s) => `<li>${esc(s.label)}<span>${esc(new URL(s.url).hostname.replace(/^www\./, ""))}</span></li>`)
       .join("");
   }
 
@@ -3273,13 +3264,13 @@
     if (S.active === "world" && S.fx.world.open > 0.6) {
       (comp("world")?.sites || []).forEach((s) => {
         const p = S.proj.sites?.[s.id];
-        if (p) markers.push({ key: `site-${s.id}`, id: s.id, kind: "site", x: p.x, y: p.y, front: p.front, text: s.name, home: s.home });
+        if (p) markers.push({ key: `site-${s.id}`, id: s.id, kind: "site", x: p.x, y: p.y, front: p.front, text: s.name, hq: s.hq });
       });
     }
     if (S.active === "people" && S.fx.people.open > 0.6) {
       (comp("people")?.nodes || []).forEach((n) => {
         const p = S.proj.nodes?.[n.id];
-        if (p) markers.push({ key: `node-${n.id}`, id: n.id, kind: "node", x: p.x, y: p.y, front: true, text: n.name, home: n.yours });
+        if (p) markers.push({ key: `node-${n.id}`, id: n.id, kind: "node", x: p.x, y: p.y, front: true, text: n.name });
       });
     }
     const want = markers.map((m) => m.key).join("|");
@@ -3288,7 +3279,7 @@
       els.markers.innerHTML = markers
         .map(
           (m) =>
-            `<button type="button" class="wm-marker${m.home ? " is-home" : ""}" data-kind="${m.kind}" data-id="${m.id}"><i></i>${esc(m.text)}</button>`
+            `<button type="button" class="wm-marker${m.hq ? " is-hq" : ""}" data-kind="${m.kind}" data-id="${m.id}"><i></i>${esc(m.text)}</button>`
         )
         .join("");
       els.markers.querySelectorAll(".wm-marker").forEach((b) => {
@@ -3319,7 +3310,7 @@
       }
       const p = S.proj.you;
       if (p) els.youCard.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
-      const prog = ease((S.youT - 3.2) / 2.6);
+      const prog = ease(S.chainT / 2.6);
       const items = els.panel.querySelectorAll(".wm-chain li");
       const n = items.length;
       items.forEach((li, i) => li.classList.toggle("is-lit", prog >= (n - 1 - i) / (n - 1) - 0.001));
@@ -3338,7 +3329,7 @@
   function navFooter(id) {
     const i = ORDER.indexOf(id);
     const prev = i > 0 ? comp(ORDER[i - 1]).label : "Overview";
-    const next = i < ORDER.length - 1 ? comp(ORDER[i + 1]).label : "What's next with IRA";
+    const next = i < ORDER.length - 1 ? comp(ORDER[i + 1]).label : "Finish";
     return `<footer class="wm-panel-nav">
       <button type="button" class="wm-nav-btn" data-nav="-1">← ${esc(prev)}</button>
       <button type="button" class="wm-nav-btn primary" data-nav="1">${esc(next)} →</button>
@@ -3438,14 +3429,13 @@
         <h3>Explore locations</h3>
         <div class="wm-sites">${c.sites
           .map(
-            (s) => `<button type="button" class="wm-site${s.id === S.site ? " is-on" : ""}${s.home ? " is-home" : ""}" data-site="${s.id}">
-              <strong>${esc(s.name)}</strong><span>${esc(s.country)}${s.home ? " · your site" : ""}</span></button>`
+            (s) => `<button type="button" class="wm-site${s.id === S.site ? " is-on" : ""}${s.hq ? " is-hq" : ""}" data-site="${s.id}">
+              <strong>${esc(s.name)}</strong><span>${esc(s.country)}${s.hq ? " · headquarters" : ""}</span></button>`
           )
           .join("")}</div>
         ${
           site
             ? `<div class="wm-site-detail"><p class="wm-site-name">${esc(site.name)} <small>${esc(site.country)}</small></p>
-              ${site.home ? `<p class="wm-site-you">Your location within the Waters ecosystem.</p>` : ""}
               <p>${esc(site.what)}</p>
               ${site.layers ? `<div class="wm-flow">${site.layers.map((l) => `<span>${esc(l)}</span>`).join("<i>→</i>")}</div>` : ""}</div>`
             : `<p class="wm-muted">Pick a location — on the globe or here.</p>`
@@ -3457,21 +3447,27 @@
         <p class="wm-lead">${esc(c.lead)}</p>
         <div class="wm-nodes">${c.nodes
           .map(
-            (n) => `<button type="button" class="wm-node${n.yours ? " is-yours" : ""}${n.id === S.node ? " is-on" : ""}" data-node="${n.id}">
-              ${esc(n.name)}${n.yours ? "<small>you plug in here</small>" : ""}</button>`
+            (n) => `<button type="button" class="wm-node${n.id === S.node ? " is-on" : ""}" data-node="${n.id}">
+              ${esc(n.name)}</button>`
           )
           .join("")}</div>
-        <p class="wm-node-what">${node ? `<strong>${esc(node.name)}</strong> ${esc(node.what)}` : "Hover a node to see what that group does."}</p>
-        <p class="wm-plain"><span>Why it matters</span>Most people start by asking “okay… but what does everyone actually do?” — this is the map.</p>`;
+        <p class="wm-node-what">${node ? `<strong>${esc(node.name)}</strong> ${esc(node.what)}` : "Tap a group to see what it does."}</p>
+`;
     },
     you(c) {
       return `${kicker(c)}<h2>${esc(c.title)}</h2>
-        <div class="wm-you-card"><strong>${esc(c.name)}</strong><span>${esc(c.role_title)}</span><span class="wm-muted">${esc(c.team)} · ${esc(c.department)}</span></div>
-        <ol class="wm-chain">${c.chain
+        <p class="wm-lead">${esc(c.lead)}</p>
+        <div class="wm-choices">${c.choices
+          .map((o) => `<button type="button" class="wm-choice${o === S.choice ? " is-on" : ""}" data-choice="${o.id}" aria-pressed="${o === S.choice}">${esc(o.name)}</button>`)
+          .join("")}</div>
+        ${
+          S.choice
+            ? `<p class="wm-choice-line">${esc(S.choice.line)}</p>
+        <ol class="wm-chain">${S.choice.chain
           .map((l) => `<li><small>${esc(l.level)}</small><strong>${esc(l.name)}</strong></li>`)
-          .join("")}</ol>
-        <dl class="wm-you-meta"><div><dt>Manager</dt><dd>${esc(c.manager)}</dd></div><div><dt>Mentor</dt><dd>${esc(c.mentor)}</dd></div><div><dt>Site</dt><dd>${esc(c.site)}</dd></div></dl>
-        <p class="wm-note">${esc(c.note)}</p>`;
+          .join("")}</ol>`
+            : ""
+        }`;
     },
   };
 
@@ -3490,7 +3486,7 @@
     els.panel.classList.toggle("is-show", (id !== "you" || S.youStage >= 4) && !hub);
     els.panel.inert = hub;
     if (id === "you") {
-      els.youCard.innerHTML = `<strong>${esc(c.name)}</strong><span class="l2">${esc(c.role_title)}</span><span class="l2 dim">${esc(c.team)} · ${esc(c.department)}</span>`;
+      els.youCard.innerHTML = S.choice ? `<strong>You</strong><span class="l2">${esc(S.choice.short)}</span>` : "";
     }
     wirePanel(id);
   }
@@ -3555,6 +3551,9 @@
     if (id === "world") {
       P.querySelectorAll("[data-site]").forEach((b) => b.addEventListener("click", () => pickSite(b.dataset.site)));
     }
+    if (id === "you") {
+      P.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => pickChoice(b.dataset.choice)));
+    }
     if (id === "people") {
       P.querySelectorAll("[data-node]").forEach((b) => {
         b.addEventListener("mouseenter", () => pickNode(b.dataset.node, true));
@@ -3569,6 +3568,13 @@
     S.site = id;
     S.globeTarget = Math.PI / 2 + s.lon * DEG + S.yaw;
     renderPanel();
+  }
+
+  function pickChoice(id) {
+    S.choice = comp("you").choices.find((x) => x.id === id) || null;
+    S.chainT = 0;
+    renderPanel();
+    els.panel.querySelector(".wm-chain")?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
   }
 
   function pickNode(id, soft) {
@@ -3629,6 +3635,8 @@
       S.globeTarget = null;
       S.youT = 0;
       S.youStage = 0;
+      S.choice = null;
+      S.chainT = 0;
       delete root.dataset.you;
       renderPanel();
     }
@@ -3691,9 +3699,9 @@
     S.finaleShown = true;
     els.finale.hidden = false;
     requestAnimationFrame(() => els.finale.classList.add("is-show"));
-    const orb = els.finale.querySelector(".wm-ira-orb");
-    if (!S.iraOrb && window.iraGlobe?.create && orb) {
-      S.iraOrb = window.iraGlobe.create(orb, {
+    const orb = els.finale.querySelector(".wm-end-orb");
+    if (!S.endOrb && window.iraGlobe?.create && orb) {
+      S.endOrb = window.iraGlobe.create(orb, {
         palette: "light",
         count: 220,
         idle: 0.9,
@@ -3704,9 +3712,9 @@
         spin: 0.3,
       });
     }
-    S.iraOrb?.start();
-    S.iraOrb?.setThinking(true);
-    setTimeout(() => S.iraOrb?.setThinking(false), 1200);
+    S.endOrb?.start();
+    S.endOrb?.setThinking(true);
+    setTimeout(() => S.endOrb?.setThinking(false), 1200);
   }
 
   function leaveFinale() {
@@ -3717,22 +3725,8 @@
   }
 
   function buildFinale() {
-    const ira = S.data.ira;
-    const [first, ...rest] = ira.line.split(/(?<=\.)\s+/);
-    els.finale.querySelector(".wm-ira-line").textContent = first;
-    els.finale.querySelector(".wm-ira-sub").textContent = rest.join(" ");
-    const box = els.finale.querySelector(".wm-ira-actions");
-    box.innerHTML = ira.actions
-      .map((a, i) => `<button type="button" class="${i === 0 ? "wm-cta primary" : "wm-cta"}" data-i="${i}">${esc(a.label)}</button>`)
-      .join("");
-    box.querySelectorAll("button").forEach((b) =>
-      b.addEventListener("click", () => {
-        const a = ira.actions[Number(b.dataset.i)];
-        close();
-        if (a.ask) S.opts.onAsk?.(a.ask);
-        else if (a.goto) S.opts.onGoto?.(a.goto);
-      })
-    );
+    els.finale.querySelector(".wm-end-line").textContent = S.data.finale.line;
+    els.finale.querySelector(".wm-end-sub").textContent = S.data.finale.sub;
   }
 
   /* ---------- input ---------- */
@@ -4008,11 +4002,12 @@
     S.assemble = 0;
     goStep(0);
   });
+  $(".wm-end-done").addEventListener("click", () => close());
   $(".wm-src-btn").addEventListener("click", () => (els.sources.hidden = !els.sources.hidden));
   els.sources.querySelector(".wm-sources-close").addEventListener("click", () => (els.sources.hidden = true));
 
   const themeBtn = $(".wm-theme-toggle");
-  function setBrandTheme(on, { persist = true } = {}) {
+  function setBrandTheme(on) {
     S.brand = !!on;
     applyPalette(S.brand);
     root.classList.toggle("is-brand", S.brand);
@@ -4022,7 +4017,6 @@
       if (label) label.textContent = S.brand ? "Brand on" : "Brand";
       themeBtn.title = S.brand ? "Switch to night colors" : "Waters brand colors";
     }
-    if (persist) writeBrandPref(S.brand);
     if (S.data) {
       renderPanel();
       S.uni?.setData(comp("technology"), S.data.company.divisions);
@@ -4031,17 +4025,31 @@
   if (themeBtn) {
     themeBtn.addEventListener("click", () => setBrandTheme(!S.brand));
   }
-  setBrandTheme(readBrandPref(), { persist: false });
 
   /* ---------- open / close ---------- */
 
-  async function open(opts = {}) {
-    S.opts = opts;
+  async function load() {
+    if (S.data) return;
+    const res = await fetch("/api/waters");
+    if (!res.ok) throw new Error(`Waters story: ${res.status}`);
+    S.data = await res.json();
+    buildLabels();
+    buildFinale();
+    makeUniverse();
+    S.uni?.setData(comp("technology"), S.data.company.divisions);
+    setHint();
+  }
+
+  /* Every visitor starts from a clean state. Call after load() has resolved. */
+  function open(opts = {}) {
     if (S.open) return;
+    S.opts = opts;
+    S.uni?.leave();
+    S.uniK = 0;
     root.hidden = false;
     document.body.classList.add("wm-lock");
     S.open = true;
-    setBrandTheme(S.brand, { persist: false });
+    setBrandTheme(false);
     S.intro = true;
     S.finale = false;
     S.active = null;
@@ -4062,20 +4070,6 @@
       S.raf = requestAnimationFrame(frame);
     }
     requestAnimationFrame(() => root.classList.add("is-open"));
-    if (!S.data) {
-      try {
-        const res = await fetch(`/api/employee/${encodeURIComponent(opts.employeeId)}/waters`);
-        if (!res.ok) throw new Error(`${res.status}`);
-        S.data = await res.json();
-      } catch (err) {
-        els.intro.querySelector(".wm-intro-sub").textContent = `Couldn't load the Waters story (${err.message}).`;
-        return;
-      }
-    }
-    buildLabels();
-    buildFinale();
-    makeUniverse();
-    S.uni?.setData(comp("technology"), S.data.company.divisions);
     setHint();
     if (S.opening) return;
     cancelAnimationFrame(S.raf);
@@ -4110,6 +4104,6 @@
     OP.dir = 1;
     OP.st = stageAt(OP.p);
   }
-  window.watersMachine = { open, close, seekOpening };
+  window.watersMachine = { load, open, close, seekOpening };
 
 })();

@@ -114,9 +114,8 @@ def health() -> dict[str, str | bool]:
         "mode": "synthetic",
         "version": "0.6.0",
         "frontend_dir": str(FRONTEND_DIR.resolve()),
-        "portal_html": (FRONTEND_DIR / "portal.html").exists(),
+        "kiosk_html": (FRONTEND_DIR / "kiosk.html").exists(),
         "backend_file": str(Path(__file__).resolve()),
-        "employee_portal": True,
     }
 
 
@@ -232,7 +231,7 @@ def ira_session_get() -> dict:
 
 @app.post("/api/ira/session")
 def ira_session_set(body: IraSessionRequest) -> dict:
-    """Called by the SmartStart portal when an employee signs in."""
+    """Called by the IRA sign-in page when an employee picks a profile."""
     try:
         return set_ira_session(body)
     except KeyError:
@@ -241,7 +240,7 @@ def ira_session_set(body: IraSessionRequest) -> dict:
 
 @app.delete("/api/ira/session")
 def ira_session_clear() -> dict:
-    """Clear IRA identity when the employee exits to the portal."""
+    """Clear IRA identity when the employee signs out."""
     return clear_ira_session()
 
 
@@ -498,13 +497,10 @@ def employee_workspace(joiner_id: str) -> TeamWorkspaceResponse:
         raise HTTPException(status_code=404, detail="Workspace not found") from None
 
 
-@app.get("/api/employee/{joiner_id}/waters")
-def employee_waters(joiner_id: str) -> dict:
-    """Waters // How it all connects — public company story plus this joiner's place in it."""
-    try:
-        return waters_explorer.build(joiner_id)
-    except KeyError:
-        raise HTTPException(status_code=404, detail="Employee not found") from None
+@app.get("/api/waters")
+def waters_story() -> dict:
+    """Waters // How it all connects — the public company story played by the kiosk."""
+    return waters_explorer.build()
 
 
 class SkillBody(BaseModel):
@@ -573,11 +569,12 @@ def recommendations(joiner_id: str) -> RecommendationsResponse:
 
 if FRONTEND_DIR.exists():
     @app.get("/")
-    def portal() -> FileResponse:
-        return FileResponse(FRONTEND_DIR / "portal.html", headers=NO_CACHE)
+    def kiosk() -> FileResponse:
+        return FileResponse(FRONTEND_DIR / "kiosk.html", headers=NO_CACHE)
 
-    @app.get("/employee")
-    def employee_experience() -> FileResponse:
-        return FileResponse(FRONTEND_DIR / "employee.html", headers=NO_CACHE)
+    @app.get("/ira/sign-in")
+    def ira_sign_in() -> FileResponse:
+        """Opened by the IRA desktop companion only; the kiosk never links here."""
+        return FileResponse(FRONTEND_DIR / "ira-sign-in.html", headers=NO_CACHE)
 
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")

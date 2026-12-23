@@ -1,4 +1,4 @@
-"""Waters // How it all connects — public company story, ending with the joiner's own place in it."""
+"""Waters // How it all connects — the public company story the kiosk plays."""
 
 from __future__ import annotations
 
@@ -9,10 +9,9 @@ from backend.ira_demo import find_ira_demo_id
 from backend.main import app
 
 
-def test_story_is_public_and_ends_with_you() -> None:
+def test_story_is_public_and_needs_no_visitor() -> None:
     with TestClient(app) as client:
-        sid = find_ira_demo_id()
-        body = client.get(f"/api/employee/{sid}/waters").json()
+        body = client.get("/api/waters").json()
 
         ids = [c["id"] for c in body["components"]]
         assert ids == ["science", "impact", "technology", "world", "people", "you"]
@@ -35,33 +34,26 @@ def test_story_is_public_and_ends_with_you() -> None:
         assert all(set(a["divisions"]) <= names for a in impact["areas"] + impact["more"])
 
         world = body["components"][3]
-        home = [s for s in world["sites"] if s["home"]]
-        assert [s["name"] for s in home] == ["Bengaluru"]
-
-        you = body["components"][5]
-        assert you["name"] == "Sarah Jane"
-        assert you["role_title"] == "Data Engineering Intern"
-        assert [c["level"] for c in you["chain"]] == [
-            "Company", "Business area", "Department", "Your team", "Your role", "You",
-        ]
-        assert you["chain"][0]["name"] == "Waters" and you["chain"][-1]["name"] == "Sarah Jane"
-        assert "Ava Chen" in you["chain"][3]["name"]
-        people = body["components"][4]
-        assert [n["id"] for n in people["nodes"] if n["yours"]] == ["data"]
-
-        labels = [a["label"] for a in body["ira"]["actions"]]
-        assert labels == ["Done — back to portal"]
+        assert [s["name"] for s in world["sites"] if s.get("hq")] == ["Milford"]
 
 
-def test_chain_follows_each_joiners_record() -> None:
+def test_story_ends_with_a_choice_from_each_division() -> None:
     with TestClient(app) as client:
-        other = next(j for j in store.list_joiners() if j.department == "Human Resources")
-        you = client.get(f"/api/employee/{other.id}/waters").json()["components"][5]
-        assert you["name"] == other.name
-        assert you["department"] == "Human Resources"
-        assert you["chain"][1]["name"] == "People & Culture"
-        assert other.manager_name in you["chain"][3]["name"]
-        assert client.get("/api/employee/NOPE/waters").status_code == 404
+        body = client.get("/api/waters").json()
+        you = body["components"][5]
+        divisions = [d["name"] for d in body["company"]["divisions"]]
+        assert [c["division"] for c in you["choices"]] == divisions
+        for c in you["choices"]:
+            assert c["name"] and c["line"]
+            assert [link["level"] for link in c["chain"]] == ["Company", "Division", "The science", "What it checks", "You"]
+            assert c["chain"][0]["name"] == "Waters" and c["chain"][1]["name"] == c["division"]
+
+
+def test_story_carries_no_joiner_data() -> None:
+    with TestClient(app) as client:
+        text = client.get("/api/waters").text
+        assert not [j.name for j in store.list_joiners() if j.name in text]
+        assert client.get(f"/api/employee/{find_ira_demo_id()}/waters").status_code == 404
 
 
 def test_ira_knows_what_waters_is() -> None:
@@ -84,7 +76,7 @@ def test_understand_my_role_uses_the_same_chain() -> None:
 
 def test_technology_universe_is_labelled_and_grounded() -> None:
     with TestClient(app) as client:
-        story = client.get(f"/api/employee/{store.list_joiners()[0].id}/waters").json()
+        story = client.get("/api/waters").json()
         tech = story["components"][2]
         assert tech["index"] == "03"
         uni = tech["universe"]

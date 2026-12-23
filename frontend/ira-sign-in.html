@@ -4,11 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Cache-Control" content="no-store" />
-  <title>SmartStart — Sign in</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=18" />
+  <title>IRA — Sign in</title>
+  <link rel="stylesheet" href="/static/fonts/fonts.css?v=1" />
+  <link rel="stylesheet" href="/static/style.css?v=138" />
 </head>
 <body class="portal-page">
   <div class="portal-shell" id="portal-shell">
@@ -26,15 +24,14 @@
       <main class="portal-stage portal-join" id="employee-step">
         <div class="portal-intro">
           <p class="portal-eyebrow">Intern &amp; FTE onboarding</p>
-          <h1 class="portal-title">What is<br />Waters?</h1>
-          <p class="portal-lede">Pick a synthetic Intern or FTE profile to explore how Waters connects — and where you fit.</p>
+          <h1 class="portal-title">Sign in<br />to IRA</h1>
+          <p class="portal-lede">Pick a synthetic Intern or FTE profile. The IRA desktop companion will answer as that person.</p>
         </div>
 
         <div id="portal-error" class="load-error" hidden></div>
 
         <h2 class="portal-join-heading">Choose your joiner</h2>
-        <p class="muted">Your place in the Waters story follows this synthetic profile.</p>
-
+        
         <div class="role-login portal-role" role="group" aria-label="Employee role">
           <button type="button" class="role-login-btn active" data-role="INTERN">Intern</button>
           <button type="button" class="role-login-btn" data-role="FTE">FTE</button>
@@ -45,12 +42,13 @@
           <select id="employee-select" required></select>
         </label>
 
-        <button type="button" class="btn-primary login-submit" id="employee-enter">Explore What is Waters?</button>
+        <button type="button" class="btn-primary login-submit" id="employee-enter">Sign in</button>
+        <p id="signed-in" class="muted" role="status" hidden></p>
+        <button type="button" class="btn-link" id="sign-out-btn" hidden>Sign out</button>
       </main>
 
       <footer class="portal-foot">
         <span>No real PII · Seed 42 · Mock iCIMS / ServiceNow / Jira</span>
-        <span class="portal-ira-hint">IRA is a separate desktop app — run <code>python -m ira</code> in another terminal (not a portal page).</span>
       </footer>
     </section>
 
@@ -71,9 +69,8 @@
     </aside>
   </div>
 
-  <script src="/static/session.js?v=18"></script>
   <script src="/static/motion.js?v=18"></script>
   <script src="/static/graphics.js?v=18"></script>
-  <script src="/static/portal.js?v=18"></script>
+  <script src="/static/ira-sign-in.js?v=1"></script>
 </body>
 </html>
