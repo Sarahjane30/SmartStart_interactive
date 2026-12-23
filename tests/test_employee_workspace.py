@@ -46,9 +46,9 @@ def test_employee_frontend_has_login_and_sections():
     with TestClient(app) as client:
         portal = client.get("/")
         assert portal.status_code == 200
-        assert "Employee" in portal.text
-        assert "Employer" in portal.text
         assert "employee-select" in portal.text
+        assert "Open my workspace" in portal.text
+        assert "Command Center" not in portal.text
 
         page = client.get("/employee")
         assert page.status_code == 200

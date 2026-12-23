@@ -30,24 +30,6 @@ function clearSession() {
   }
 }
 
-function employerAuthHeaders() {
-  const s = readSession();
-  if (!s?.token) return {};
-  return {
-    Authorization: `Bearer ${s.token}`,
-    "X-SmartStart-Token": s.token,
-  };
-}
-
-function requireEmployerSession() {
-  const s = readSession();
-  if (!s || s.persona !== "employer" || !s.token) {
-    window.location.replace("/?need=employer");
-    return null;
-  }
-  return s;
-}
-
 function requireEmployeeSession() {
   const s = readSession();
   if (!s || s.persona !== "employee" || !s.employeeId) {

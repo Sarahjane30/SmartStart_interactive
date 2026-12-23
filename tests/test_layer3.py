@@ -123,16 +123,7 @@ def test_layer3_seed_stable_and_frontend():
         )
         before = client.get("/api/feedback", params={"joiner_id": "SYN-J-0042-023"}).json()
         assert before["total"] >= 1
-        login = client.post(
-            "/api/auth/login",
-            json={"username": "ops.admin", "password": "ops-demo-2026"},
-        )
-        assert login.status_code == 200
-        regen = client.post(
-            "/api/admin/regenerate",
-            params={"seed": 42},
-            headers={"Authorization": f"Bearer {login.json()['token']}"},
-        )
+        regen = client.post("/api/admin/regenerate", params={"seed": 42})
         assert regen.status_code == 200
         after = client.get("/api/feedback", params={"joiner_id": "SYN-J-0042-023"}).json()
         assert after["total"] == 0
