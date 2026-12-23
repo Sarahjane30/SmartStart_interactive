@@ -46,7 +46,7 @@ def test_api_joiners_and_metrics():
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json()["mode"] == "synthetic"
-        assert health.json()["employer_auth"] is True
+        assert health.json()["employee_portal"] is True
 
         listing = client.get("/api/joiners")
         assert listing.status_code == 200
@@ -57,15 +57,7 @@ def test_api_joiners_and_metrics():
         interns = client.get("/api/joiners", params={"role_type": "INTERN"})
         assert len(interns.json()) == 15
 
-        assert client.get(f"/api/joiners/{rows[0]['id']}").status_code == 401
-        token = client.post(
-            "/api/auth/login",
-            json={"username": "ops.admin", "password": "ops-demo-2026"},
-        ).json()["token"]
-        detail = client.get(
-            f"/api/joiners/{rows[0]['id']}",
-            headers={"Authorization": f"Bearer {token}"},
-        )
+        detail = client.get(f"/api/joiners/{rows[0]['id']}")
         assert detail.status_code == 200
         body = detail.json()
         assert body["joiner"]["synthetic"] is True
@@ -85,28 +77,14 @@ def test_api_joiners_and_metrics():
 
 def test_api_regenerate_and_404():
     with TestClient(app) as client:
-        denied = client.post(
-            "/api/admin/regenerate",
-            params={"seed": 1, "n_interns": 2, "n_ftes": 2},
-        )
-        assert denied.status_code == 401
-
-        login = client.post(
-            "/api/auth/login",
-            json={"username": "ops.admin", "password": "ops-demo-2026"},
-        )
-        assert login.status_code == 200
-        headers = {"Authorization": f"Bearer {login.json()['token']}"}
-
         regen = client.post(
             "/api/admin/regenerate",
             params={"seed": 1, "n_interns": 2, "n_ftes": 2},
-            headers=headers,
         )
         assert regen.status_code == 200
         assert regen.json()["total_joiners"] == 4
 
-        missing = client.get("/api/joiners/does-not-exist", headers=headers)
+        missing = client.get("/api/joiners/does-not-exist")
         assert missing.status_code == 404
 
 

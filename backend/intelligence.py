@@ -103,31 +103,27 @@ def build_blockers(joiner_id: str, db: DataStore | None = None) -> list[dict[str
             }
         )
 
-    from backend import onboarding_cases
-
-    project_assigned = bool(onboarding_cases._CASES.get(joiner.id, {}).get("mgr", {}).get("project"))
-    if joiner.current_state != OnboardingState.PROJECT_READY and not project_assigned:
-        if joiner.current_state in {
-            OnboardingState.DAY1_ORIENTED,
-            OnboardingState.IT_PROVISIONED,
-        }:
-            blockers.append(
-                {
-                    "id": "jira-project",
-                    "title": "Jira project access",
-                    "status": "Pending",
-                    "owner": joiner.manager_name or "Project Manager",
-                    "system": "Jira",
-                    "severity": "high"
-                    if joiner.current_state == OnboardingState.DAY1_ORIENTED
-                    else "medium",
-                    "next_action": (
-                        f"Wait for project assignment / approval"
-                        + (f" from {joiner.manager_name}" if joiner.manager_name else "")
-                    ),
-                    "action_label": "View request",
-                }
-            )
+    if joiner.current_state in {
+        OnboardingState.DAY1_ORIENTED,
+        OnboardingState.IT_PROVISIONED,
+    }:
+        blockers.append(
+            {
+                "id": "jira-project",
+                "title": "Jira project access",
+                "status": "Pending",
+                "owner": joiner.manager_name or "Project Manager",
+                "system": "Jira",
+                "severity": "high"
+                if joiner.current_state == OnboardingState.DAY1_ORIENTED
+                else "medium",
+                "next_action": (
+                    f"Wait for project assignment / approval"
+                    + (f" from {joiner.manager_name}" if joiner.manager_name else "")
+                ),
+                "action_label": "View request",
+            }
+        )
 
     return blockers
 

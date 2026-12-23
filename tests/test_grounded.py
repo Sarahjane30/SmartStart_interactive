@@ -1,4 +1,4 @@
-"""Grounded NIA / IRA answers: approved sources only, citations, refusals, and the approval workflow."""
+"""Grounded IRA answers: approved sources only, citations, refusals, and the approval workflow."""
 
 import os
 
@@ -9,9 +9,6 @@ from backend import grounded, llm
 from backend import knowledge_sources as ks
 from backend.main import app
 
-PASSWORDS = {"HR": ("hr.jordan", "hr-demo-2026"), "IT": ("it.riley", "it-demo-2026"),
-             "MANAGER": ("mgr.chen", "mgr-chen-2026"), "OPS": ("ops.admin", "ops-demo-2026")}
-
 
 @pytest.fixture(autouse=True)
 def fresh_library(tmp_path):
@@ -19,12 +16,6 @@ def fresh_library(tmp_path):
     ks.reset(str(tmp_path / "kb.json"))
     yield
     ks.reset(old)
-
-
-def _h(client, role):
-    user, pw = PASSWORDS[role]
-    tok = client.post("/api/auth/login", json={"username": user, "password": pw}).json()["token"]
-    return {"Authorization": f"Bearer {tok}"}
 
 
 def _ira(client, jid, q):
@@ -73,39 +64,28 @@ def test_ira_web_chat_returns_grounding_and_keeps_personal_rules():
         assert laptop["grounding"] is None and "ServiceNow" in laptop["text"]
 
 
-def test_nia_answers_process_questions_from_playbooks_but_keeps_priorities():
-    with TestClient(app) as client:
-        h = _h(client, "MANAGER")
-        r = client.post("/api/nia/ask", json={"message": "Who approves Confluence access?"}, headers=h).json()
-        assert r["intent"] == "grounded"
-        assert r["sources"] == ["Access Requests & Approvals Policy"]
-        g = next(b for b in r["blocks"] if b["type"] == "grounding")
-        assert "IT Service Desk approves" in g["answer"]
-
-        r = client.post("/api/nia/ask", json={"message": "What should I work on first?"}, headers=h).json()
-        assert r["intent"] == "mgr:agenda"
-
-
 def test_edit_needs_approval_before_assistants_use_it():
     sid = "policy:finance-travel-and-expense"
     with TestClient(app) as client:
         jid = client.get("/api/ira/employees").json()["employees"][0]["id"]
         q = "What's the daily meal limit when travelling?"
-        detail = client.get(f"/api/knowledge/sources/{sid}", headers=_h(client, "OPS")).json()
+        detail = ks.detail(sid)
         body = detail["approved"]["body"].replace("1,500 INR per day", "2,000 INR per day")
         draft = _draft(detail, body=body, note="FY27 meal allowance")
 
-        assert client.put(f"/api/knowledge/sources/{sid}/draft", json=draft, headers=_h(client, "MANAGER")).status_code == 403
-        saved = client.put(f"/api/knowledge/sources/{sid}/draft", json=draft, headers=_h(client, "HR")).json()
+        with pytest.raises(PermissionError):
+            ks.save_draft(sid, draft, role="MANAGER", user="Ava Chen")
+        saved = ks.save_draft(sid, draft, role="HR", user="Jordan Hale")
         assert saved["has_draft"] and saved["draft"]["by"] == "Jordan Hale"
 
         assert "1,500 INR" in _ira(client, jid, q)["text"]
-        preview = client.post("/api/knowledge/preview", json={"question": q, "audience": "EMPLOYEE"},
-                              headers=_h(client, "HR")).json()
-        assert "1,500 INR" in preview["current"]["answer"] and "2,000 INR" in preview["with_drafts"]["answer"]
+        current = grounded.answer(q, "EMPLOYEE")
+        with_drafts = grounded.answer(q, "EMPLOYEE", drafts=True)
+        assert "1,500 INR" in current["answer"] and "2,000 INR" in with_drafts["answer"]
 
-        assert client.post(f"/api/knowledge/sources/{sid}/approve", headers=_h(client, "HR")).status_code == 403
-        done = client.post(f"/api/knowledge/sources/{sid}/approve", headers=_h(client, "OPS")).json()
+        with pytest.raises(PermissionError):
+            ks.approve(sid, role="HR", user="Jordan Hale")
+        done = ks.approve(sid, role="OPS", user="Sam Ortiz")
         assert done["version"] == 2 and not done["has_draft"]
         assert [e["action"] for e in done["history"]][:2] == ["approved", "drafted"]
 
@@ -121,11 +101,12 @@ def test_retire_and_restore_a_source():
     sid = "policy:finance-travel-and-expense"
     q = "What's the daily meal limit when travelling?"
     with TestClient(app) as client:
-        assert client.post(f"/api/knowledge/sources/{sid}/retire", headers=_h(client, "HR")).status_code == 403
-        client.post(f"/api/knowledge/sources/{sid}/retire", headers=_h(client, "OPS"))
+        with pytest.raises(PermissionError):
+            ks.retire(sid, role="HR", user="Jordan Hale")
+        ks.retire(sid, role="OPS", user="Sam Ortiz")
         assert all(c["source_id"] != sid for c in grounded.answer(q, "EMPLOYEE")["citations"])
         assert client.get("/api/policies/finance-travel-and-expense").status_code == 404
-        client.post(f"/api/knowledge/sources/{sid}/restore", headers=_h(client, "OPS"))
+        ks.retire(sid, role="OPS", user="Sam Ortiz", restore=True)
         assert grounded.answer(q, "EMPLOYEE")["citations"][0]["source_id"] == sid
 
 
@@ -141,10 +122,10 @@ def test_new_source_answers_only_after_approval():
     }
     q = "Where can I park my car at the office?"
     with TestClient(app) as client:
-        created = client.post("/api/knowledge/sources", json=new, headers=_h(client, "IT")).json()
+        created = ks.save_draft(None, new, role="IT", user="Riley Chen")
         assert created["id"] == "custom:bengaluru-office-parking" and created["status"] == "draft"
         assert grounded.answer(q, "EMPLOYEE")["grounded"] is False
-        client.post(f"/api/knowledge/sources/{created['id']}/approve", headers=_h(client, "OPS"))
+        ks.approve(created["id"], role="OPS", user="Sam Ortiz")
         g = grounded.answer(q, "EMPLOYEE")
         assert g["grounded"] and "B2" in g["answer"]
         assert g["citations"][0]["origin_label"] == "Added in SmartStart"
@@ -156,17 +137,19 @@ def test_employer_only_sources_are_hidden_from_the_public_reader():
     with TestClient(app) as client:
         sid = "playbook:manager-day1-guide"
         assert client.get(f"/api/sources/{sid}").status_code == 404
-        assert client.get(f"/api/sources/{sid}", headers=_h(client, "MANAGER")).status_code == 200
+        src = ks.approved(sid)
+        assert src is not None
+        assert not ks.audience_ok(src, "EMPLOYEE")
+        assert ks.audience_ok(src, "MANAGER")
 
 
 def test_catalog_edits_reach_rule_based_answers():
     sid = "catalog:app-okta"
     with TestClient(app) as client:
-        h = _h(client, "OPS")
-        detail = client.get(f"/api/knowledge/sources/{sid}", headers=h).json()
+        detail = ks.detail(sid)
         body = "## Summary\nOkta Verify is now required for every sign-in from day one.\n\n## Next step\nInstall Okta Verify."
-        client.put(f"/api/knowledge/sources/{sid}/draft", json=_draft(detail, body=body), headers=h)
-        client.post(f"/api/knowledge/sources/{sid}/approve", headers=h)
+        ks.save_draft(sid, _draft(detail, body=body), role="OPS", user="Sam Ortiz")
+        ks.approve(sid, role="OPS", user="Sam Ortiz")
         jid = client.get("/api/ira/employees").json()["employees"][0]["id"]
         assert "Okta Verify is now required" in _ira(client, jid, "What is Okta?")["text"]
 

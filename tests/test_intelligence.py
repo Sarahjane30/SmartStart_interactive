@@ -1,10 +1,9 @@
-"""Intelligence upgrade — knowledge layer, blockers, briefing, employer explain."""
+"""Intelligence upgrade — knowledge layer, blockers, briefing."""
 
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from backend.database import store
 from backend.intelligence import (
     build_blockers,
     build_briefing,
@@ -23,16 +22,6 @@ def _sarah_id(client: TestClient) -> str:
     body = client.get("/api/ira/employees").json()
     sarah = next(e for e in body["employees"] if e["name"] == IRA_DEMO_NAME)
     return sarah["id"]
-
-
-def _login(client: TestClient) -> dict:
-    res = client.post(
-        "/api/auth/login",
-        json={"username": "ops.admin", "password": "ops-demo-2026"},
-    )
-    assert res.status_code == 200
-    token = res.json()["token"]
-    return {"Authorization": f"Bearer {token}", "X-SmartStart-Token": token}
 
 
 def test_knowledge_catalog_has_core_entities():
@@ -110,24 +99,6 @@ def test_followup_uses_history():
     history = [("user", "Where's my laptop?"), ("ira", "Your laptop is Configured.")]
     follow = answer("Can it delay me?", ctx, online=True, history=history)
     assert "laptop" in follow.lower() or "ServiceNow" in follow or "hardware" in follow.lower() or "Day 1" in follow
-
-
-def test_employer_intelligence_endpoints():
-    with TestClient(app) as client:
-        headers = _login(client)
-        sid = find_ira_demo_id() or _sarah_id(client)
-        res = client.get(f"/api/joiners/{sid}/intelligence", headers=headers)
-        assert res.status_code == 200
-        body = res.json()
-        assert body["risk_score"] is not None
-        assert "why" in body
-        assert "recommended" in body
-
-        at_risk = client.get("/api/employer/at-risk?limit=5", headers=headers)
-        assert at_risk.status_code == 200
-        payload = at_risk.json()
-        assert payload["synthetic"] is True
-        assert "joiners" in payload
 
 
 def test_intelligence_helpers_direct():

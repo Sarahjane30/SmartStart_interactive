@@ -2,8 +2,8 @@
 
 ## Product
 
-SmartStart is an **employee onboarding orchestration** sandbox for Interns and FTEs.
-Every record is synthetic so HR/IT/Manager UIs can be built without real PII.
+SmartStart is an **employee onboarding experience** sandbox for Interns and FTEs.
+Every record is synthetic so the joiner workspace and IRA can be built without real PII.
 
 ## Layer 1 — Synthetic data & state engine
 
@@ -22,18 +22,21 @@ Every record is synthetic so HR/IT/Manager UIs can be built without real PII.
 2. Fixed seed ⇒ reproducible cohort (including timestamps).
 3. No network calls to real HR/IT systems.
 
-## Layer 2 — Employer Command Center
+## Layer 3 — Employee Experience
 
-**Owns:** employer-facing dashboard API + vanilla HTML/CSS/JS UI.
+**Owns:** Intern/FTE workspace API + vanilla HTML/CSS/JS UI.
 
 **Endpoints**
-- `GET /api/dashboard` — joiner table + states
-- `GET /api/alerts` — SLA breaches / pending tasks
-- `GET /api/analytics` — KPIs, bottlenecks, trend
-- `GET /api/integrations` — mock connector health
+- `GET /api/employee/{id}` — profile + next action
+- `GET /api/learningtrack/{id}` — role-specific modules
+- `GET /api/notifications/{id}` — onboarding notifications
+- `GET /api/employee/{id}/workspace` — consult network + team
+- `POST /api/feedback` — step feedback
 
-**UI sections:** Dashboard · Alerts · Analytics · Role Views (HR / IT / Manager)
+**UI:** portal sign-in → employee workspace (Home · Learning · IRA · People · Team · Feedback).
 
-## Layer 3 (planned)
+## Layer 4 — IRA intelligence
 
-Joiner experience + AI assist features.
+**Owns:** grounded Q&A, predictive risk, recommendations, and `/api/ira/*` for the desktop companion.
+
+IRA answers only from approved knowledge sources plus the joiner’s own SmartStart record.
