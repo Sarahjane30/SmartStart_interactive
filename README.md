@@ -42,7 +42,7 @@ Demo logins: iCIMS `hr.demo` / `hr-demo-2026` · ServiceNow `it.demo` / `it-demo
 | Layer | Status | Role |
 |------:|:------:|------|
 | **1** | Done | Synthetic data + 5-stage state engine |
-| **3** | Done | Employee Experience (Intern / FTE workspace) |
+| **3** | Done | What is Waters? (Intern / FTE explorer) |
 | **4** | Done | IRA intelligence (knowledge · context · action · predictive · orchestration) |
 | **IRA desktop** | Done | Independent PySide6 companion over `/api/ira/*` |
 
@@ -58,10 +58,10 @@ uvicorn backend.main:app --reload --port 8000
 ```
 
 - **Portal (start here):** http://127.0.0.1:8000/ — pick a synthetic Intern or FTE
-- **Employee Experience:** http://127.0.0.1:8000/employee (after picking a profile)
+- **What is Waters?:** http://127.0.0.1:8000/employee (opens after picking a profile)
 - API docs: http://127.0.0.1:8000/docs
 
-Each joiner has their own mentor and personal workspace. There is no employer Command Center in this app.
+The web app is Waters-only for joiners. IRA remains a separate desktop companion over `/api/ira/*`.
 
 ## Layer 4 API
 
@@ -108,10 +108,10 @@ backend/
   knowledge_sources.py    # Approved sources IRA answers from
 frontend/
   portal.html             # Sign-in picker
-  employee.html           # Employee Experience UI
+  employee.html           # What is Waters? experience
   style.css
-  employee.js             # Employee dashboard Fetch UI
-  ira-globe.js            # Particle globe for IRA chat
+  employee.js             # Boots the Waters machine
+  waters-machine.js       # Full-screen Waters story
 tests/
 ```
 

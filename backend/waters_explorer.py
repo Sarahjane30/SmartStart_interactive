@@ -233,10 +233,7 @@ _DEPT = {
 }
 
 IRA_ACTIONS = (
-    {"label": "Meet my team", "goto": "team"},
-    {"label": "Understand my role", "ask": "What does my role do?"},
-    {"label": "Explore my tools", "ask": "Which apps will I use?"},
-    {"label": "Ask IRA anything", "goto": "ask"},
+    {"label": "Done — back to portal"},
 )
 
 
@@ -292,7 +289,7 @@ def build(joiner_id: str, db: DataStore | None = None) -> dict:
         "company": COMPANY,
         "components": [SCIENCE, IMPACT, TECHNOLOGY, world, people, you],
         "ira": {
-            "line": "Okay — now you know what Waters does. Want to understand what your team actually does?",
+            "line": "That's Waters — and where you fit in the machine. Replay anytime, or pick another profile from the portal.",
             "actions": list(IRA_ACTIONS),
         },
         "sources": list(SOURCES),

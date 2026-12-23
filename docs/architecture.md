@@ -22,18 +22,14 @@ Every record is synthetic so the joiner workspace and IRA can be built without r
 2. Fixed seed ⇒ reproducible cohort (including timestamps).
 3. No network calls to real HR/IT systems.
 
-## Layer 3 — Employee Experience
+## Layer 3 — What is Waters?
 
-**Owns:** Intern/FTE workspace API + vanilla HTML/CSS/JS UI.
+**Owns:** Intern/FTE Waters explorer UI + story API.
 
 **Endpoints**
-- `GET /api/employee/{id}` — profile + next action
-- `GET /api/learningtrack/{id}` — role-specific modules
-- `GET /api/notifications/{id}` — onboarding notifications
-- `GET /api/employee/{id}/workspace` — consult network + team
-- `POST /api/feedback` — step feedback
+- `GET /api/employee/{id}/waters` — public company story + this joiner’s place in it
 
-**UI:** portal sign-in → employee workspace (Home · Learning · IRA · People · Team · Feedback).
+**UI:** portal sign-in → full-screen “What is Waters?” machine. Closing returns to the portal.
 
 ## Layer 4 — IRA intelligence
 

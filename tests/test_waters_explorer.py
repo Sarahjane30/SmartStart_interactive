@@ -50,7 +50,7 @@ def test_story_is_public_and_ends_with_you() -> None:
         assert [n["id"] for n in people["nodes"] if n["yours"]] == ["data"]
 
         labels = [a["label"] for a in body["ira"]["actions"]]
-        assert labels == ["Meet my team", "Understand my role", "Explore my tools", "Ask IRA anything"]
+        assert labels == ["Done — back to portal"]
 
 
 def test_chain_follows_each_joiners_record() -> None:

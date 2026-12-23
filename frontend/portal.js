@@ -76,7 +76,7 @@ function wire() {
     const select = document.getElementById("employee-select");
     const id = select.value;
     if (!id) {
-      showError("Pick your synthetic profile to continue.");
+      showError("Pick your synthetic profile to explore Waters.");
       return;
     }
     const joiner = portalState.joiners.find((j) => j.id === id);
@@ -119,7 +119,7 @@ function wire() {
     const iraHint = params.get("ira") === "1"
       ? " IRA is waiting — pick your Intern/FTE profile to unlock the desktop companion."
       : "";
-    showError("Sign in as Intern or FTE to open your personal workspace." + iraHint);
+    showError("Sign in as Intern or FTE to open What is Waters?" + iraHint);
   }
 
   loadJoiners().catch((err) => {
