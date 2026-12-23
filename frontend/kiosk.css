@@ -15,15 +15,21 @@ body.kiosk {
   --serif: "Instrument Serif", Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   position: fixed; inset: 0; overflow: hidden; cursor: pointer; touch-action: none; color: #eef3ff;
-  background: radial-gradient(120vmax 90vmax at 70% 50%, #0d1a42 0%, #060c22 45%, #02040b 100%);
+  /* Same backdrop as the story (.wm-bg and .wm::after), so starting it never changes the room. */
+  background: radial-gradient(circle 75vmax at 50% 50%, #0d1a42 0%, #060c22 45%, #02040b 100%);
   animation: atIn 0.8s ease both;
+}
+.at::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
 }
 .at[hidden] { display: none; }
 @keyframes atIn { from { opacity: 0; } }
 .at .at-canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: none; border: 0; border-radius: 0; }
-.at > :not(.at-canvas) { pointer-events: none; transition: opacity 0.3s ease; }
-.at.is-leaving > :not(.at-canvas) { opacity: 0; }
+.at > :not(.at-canvas, .wm-grain) { pointer-events: none; transition: opacity 0.3s ease; }
+.at.is-leaving > :not(.at-canvas, .wm-grain) { opacity: 0; }
 
+.at-brand, .at-title, .at-go, .at-parts, .at-note { z-index: 1; }
 .at-brand { position: absolute; left: 6vw; top: 5vh; margin: 0; font: 700 1.7rem/1 var(--display); letter-spacing: -0.03em; }
 .at-title {
   position: absolute; left: 6vw; top: 44%; transform: translateY(-50%); margin: 0; width: 46vw;
@@ -38,16 +44,19 @@ body.kiosk {
 @keyframes atSwap { from { opacity: 0; transform: translateY(0.35em); filter: blur(10px); } }
 
 .at-go {
-  position: absolute; left: 6vw; bottom: 11vh; display: inline-flex; align-items: center; gap: 1rem; cursor: pointer;
-  padding: 1.25rem 2.1rem 1.25rem 1.5rem; border: 0; border-radius: 999px; background: #fff; color: #0b1026;
-  font: 650 1.5rem/1 var(--display); letter-spacing: -0.02em;
+  position: absolute; left: 6vw; bottom: 11vh; display: inline-flex; align-items: center; gap: 1.1rem; cursor: pointer;
+  padding: 1.25rem 2.2rem 1.25rem 1.5rem; border: 1.5px solid rgba(96, 214, 255, 0.65); border-radius: 999px; color: #eef3ff;
+  background: linear-gradient(95deg, rgba(34, 104, 190, 0.6), rgba(74, 66, 178, 0.5));
+  box-shadow: 0 0 2.6rem rgba(96, 170, 255, 0.32), inset 0 0 1.4rem rgba(134, 228, 255, 0.14);
+  font: 600 1.5rem/1 var(--display); letter-spacing: -0.02em;
 }
-.at .at-go { pointer-events: auto; }
-.at-go:focus-visible { outline: 3px solid #60d6ff; outline-offset: 5px; }
+.at .at-go { pointer-events: auto; transition: opacity 0.3s ease, border-color 0.25s, box-shadow 0.25s; }
+.at-go:hover, .at-go:active { border-color: #86e4ff; box-shadow: 0 0 3.4rem rgba(96, 190, 255, 0.5), inset 0 0 1.6rem rgba(134, 228, 255, 0.24); }
+.at-go:focus-visible { outline: 3px solid #86e4ff; outline-offset: 5px; }
 .at-go:disabled { opacity: 0.55; }
-.at-go i { position: relative; width: 1.1rem; height: 1.1rem; margin: 0.2rem; border-radius: 50%; background: #0077bb; }
+.at-go i { position: relative; width: 1rem; height: 1rem; margin: 0.3rem; border-radius: 50%; background: #86e4ff; box-shadow: 0 0 1rem #60d6ff; }
 .at-go i::before, .at-go i::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #0077bb; animation: atPing 2.2s ease-out infinite;
+  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #86e4ff; animation: atPing 2.2s ease-out infinite;
 }
 .at-go i::after { animation-delay: 1.1s; }
 @keyframes atPing { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.5); opacity: 0; } }
@@ -79,6 +88,7 @@ body.kiosk {
 .kiosk .wm-close { width: 3rem; height: 3rem; font-size: 1.6rem; }
 .kiosk .wm-src-btn, .kiosk .wm-rail-btn, .kiosk .wm.is-opening .wm-open-skip { min-height: 2.6rem; padding-inline: 0.95rem; }
 .kiosk .wm-top-actions { flex: none; }
+.kiosk .wm.is-opening .wm-open-skip { align-items: center; line-height: 1; }
 .kiosk .wm-rail { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .kiosk .wm-rail-btn { flex: none; }
 @media (max-width: 1400px) { .kiosk .wm-brand { display: none; } }

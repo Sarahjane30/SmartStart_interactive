@@ -116,6 +116,15 @@
     };
   });
 
+  /* The story's drifting specks, so both screens share one backdrop. */
+  const dust = Array.from({ length: 150 }, () => ({
+    x: rand(),
+    y: rand(),
+    rise: 0.004 + rand() * 0.01,
+    size: 0.6 + rand() * 1.4,
+    phase: rand() * TAU,
+  }));
+
   const V = {
     on: false,
     raf: 0,
@@ -261,9 +270,21 @@
     }
   }
 
+  function paintDust() {
+    ctx.fillStyle = "rgb(218, 232, 255)";
+    for (const d of dust) {
+      const y = 1 - ((1 - d.y + (reduce ? 0 : V.t * d.rise)) % 1);
+      ctx.globalAlpha = 0.24 + 0.16 * Math.sin(V.t * 0.8 + d.phase);
+      ctx.beginPath();
+      ctx.arc(d.x * V.w, y * V.h, d.size, 0, TAU);
+      ctx.fill();
+    }
+  }
+
   function paint() {
     ctx.clearRect(0, 0, V.w, V.h);
     ctx.globalCompositeOperation = "lighter";
+    paintDust();
     const out = V.leave ? clamp((V.t - V.leave.t) / LEAVE, 0, 1) : 0;
     const zoom = 1 + out * out * 7;
     const ox = V.leave ? V.leave.x - V.cx : 0;
