@@ -85,14 +85,15 @@ def test_layer4_frontend_and_health():
         assert emp.status_code == 200
         assert "Employer Command Center" not in emp.text
         assert "session.js" in emp.text
-        assert "IRA" in emp.text
+        assert "What is Waters?" in emp.text
+        assert "waters-machine.js" in emp.text
 
         css = client.get("/static/style.css")
         assert css.status_code == 200
-        assert ".chat-log" in css.text or ".bubble" in css.text
+        assert ".wm" in css.text
 
         portal = client.get("/")
         assert "employee-select" in portal.text
-        assert "Open my workspace" in portal.text
+        assert "Explore What is Waters?" in portal.text
         assert "Command Center" not in portal.text
         assert "pick-employer" not in portal.text

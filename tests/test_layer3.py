@@ -99,22 +99,18 @@ def test_layer3_seed_stable_and_frontend():
 
         page = client.get("/employee")
         assert page.status_code == 200
-        assert "Employee Experience" in page.text
-        assert "Learning" in page.text
-        assert "Notifications" in page.text
-        assert "feedback-form" in page.text
+        assert "What is Waters?" in page.text
+        assert 'id="wm"' in page.text
+        assert "feedback-form" not in page.text
 
         js = client.get("/static/employee.js")
         assert js.status_code == 200
-        assert "/api/employee/" in js.text
-        assert "/api/learningtrack/" in js.text
-        assert "/api/notifications/" in js.text
-        assert "/api/feedback" in js.text
+        assert "watersMachine" in js.text
+        assert "requireEmployeeSession" in js.text
 
         css = client.get("/static/style.css")
         assert css.status_code == 200
-        assert ".progress-bar" in css.text
-        assert ".notif-badge" in css.text
+        assert ".wm" in css.text
 
         # Feedback clears on regenerate
         client.post(
