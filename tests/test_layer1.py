@@ -46,7 +46,7 @@ def test_api_joiners_and_metrics():
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json()["mode"] == "synthetic"
-        assert health.json()["employee_portal"] is True
+        assert health.json()["kiosk_html"] is True
 
         listing = client.get("/api/joiners")
         assert listing.status_code == 200

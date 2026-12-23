@@ -1,4 +1,4 @@
-/* SmartStart portal — employee identity picker */
+/* IRA sign-in — picks the synthetic joiner the desktop companion speaks to. */
 
 const portalState = {
   role: "INTERN",
@@ -9,6 +9,13 @@ function showError(msg) {
   const box = document.getElementById("portal-error");
   box.hidden = false;
   box.textContent = msg;
+}
+
+function showSignedIn(name) {
+  const note = document.getElementById("signed-in");
+  note.hidden = !name;
+  note.textContent = name ? `Signed in as ${name}. Go back to IRA to start chatting.` : "";
+  document.getElementById("sign-out-btn").hidden = !name;
 }
 
 async function fetchJSON(path, options = {}) {
@@ -76,7 +83,7 @@ function wire() {
     const select = document.getElementById("employee-select");
     const id = select.value;
     if (!id) {
-      showError("Pick your synthetic profile to explore Waters.");
+      showError("Pick a synthetic profile first.");
       return;
     }
     const joiner = portalState.joiners.find((j) => j.id === id);
@@ -84,16 +91,8 @@ function wire() {
       showError("Selected profile was not found.");
       return;
     }
-    writeSession({
-      persona: "employee",
-      role: String(joiner.role_type).toUpperCase(),
-      employeeId: joiner.id,
-      employeeName: joiner.name,
-      department: joiner.department,
-      at: new Date().toISOString(),
-    });
     try {
-      await fetch("/api/ira/session", {
+      await fetchJSON("/api/ira/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -103,24 +102,25 @@ function wire() {
           role_type: String(joiner.role_type).toUpperCase(),
         }),
       });
-    } catch {
-      /* IRA can still poll after login */
+      document.getElementById("portal-error").hidden = true;
+      showSignedIn(joiner.name);
+    } catch (err) {
+      showError(`Could not sign in: ${err.message}`);
     }
-    window.location.href = `/employee?id=${encodeURIComponent(joiner.id)}`;
   });
 
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("reset") === "1") {
-    clearSession();
-    fetch("/api/ira/session", { method: "DELETE" }).catch(() => {});
-  }
-  const need = params.get("need");
-  if (need === "employee") {
-    const iraHint = params.get("ira") === "1"
-      ? " IRA is waiting — pick your Intern/FTE profile to unlock the desktop companion."
-      : "";
-    showError("Sign in as Intern or FTE to open What is Waters?" + iraHint);
-  }
+  document.getElementById("sign-out-btn").addEventListener("click", async () => {
+    try {
+      await fetchJSON("/api/ira/session", { method: "DELETE" });
+      showSignedIn(null);
+    } catch (err) {
+      showError(`Could not sign out: ${err.message}`);
+    }
+  });
+
+  fetchJSON("/api/ira/session")
+    .then((s) => showSignedIn(s.active ? s.session.employee_name : null))
+    .catch(() => {});
 
   loadJoiners().catch((err) => {
     showError(`Could not load synthetic joiners: ${err.message}`);

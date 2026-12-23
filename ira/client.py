@@ -62,5 +62,5 @@ class SmartStartClient:
     def available(self) -> bool:
         return self.health() is not None
 
-    def portal_login_url(self) -> str:
-        return f"{self.base_url}/?need=employee&ira=1"
+    def sign_in_url(self) -> str:
+        return f"{self.base_url}/ira/sign-in"

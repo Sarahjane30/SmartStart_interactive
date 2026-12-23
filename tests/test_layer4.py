@@ -75,25 +75,8 @@ def test_layer4_frontend_and_health():
     with TestClient(app) as client:
         health = client.get("/health").json()
         assert health["layer"] == "4"
-        assert health["employee_portal"] is True
+        assert health["kiosk_html"] is True
 
         assert client.get("/ai").status_code == 404
         assert client.get("/employer").status_code == 404
         assert client.get("/command-center").status_code == 404
-
-        emp = client.get("/employee")
-        assert emp.status_code == 200
-        assert "Employer Command Center" not in emp.text
-        assert "session.js" in emp.text
-        assert "What is Waters?" in emp.text
-        assert "waters-machine.js" in emp.text
-
-        css = client.get("/static/style.css")
-        assert css.status_code == 200
-        assert ".wm" in css.text
-
-        portal = client.get("/")
-        assert "employee-select" in portal.text
-        assert "Explore What is Waters?" in portal.text
-        assert "Command Center" not in portal.text
-        assert "pick-employer" not in portal.text

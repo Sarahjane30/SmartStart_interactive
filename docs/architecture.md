@@ -24,12 +24,12 @@ Every record is synthetic so the joiner workspace and IRA can be built without r
 
 ## Layer 3 — What is Waters?
 
-**Owns:** Intern/FTE Waters explorer UI + story API.
+**Owns:** the conference kiosk and its story API.
 
 **Endpoints**
-- `GET /api/employee/{id}/waters` — public company story + this joiner’s place in it
+- `GET /api/waters` — public company story; no visitor or joiner data
 
-**UI:** portal sign-in → full-screen “What is Waters?” machine. Closing returns to the portal.
+**UI:** front page → full-screen “What is Waters?” machine. Closing it, or walking away, returns to the front page. No sign-in.
 
 ## Layer 4 — IRA intelligence
 

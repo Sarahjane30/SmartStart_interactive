@@ -78,14 +78,14 @@ IRA appears as a tiny always-on-top bubble (default: bottom-right). Click to exp
 
 1. Start SmartStart on port 8000.
 2. Launch IRA — compact navy companion (~360×520) with **Get Started**.
-3. Sign in as Employee (Intern/FTE) in the portal.
+3. Pick an Intern/FTE profile on the sign-in page IRA opens (`/ira/sign-in`).
 4. Return — chat unlocks with role-aware answers from your SmartStart profile.
 
 **Look:** Clean navy + white glass UI with a soft blurred SmartStart glow behind content (no grid), electric-blue accents, soft chat bubbles, pill chips, glowing send orb.
 
 **Sizes:** collapsed glow orb → normal (~390px) → expanded (~540px via ⤢). Drag edges to resize (350–680px wide, up to 90vh tall).
 
-IRA polls `GET /api/ira/session`. The portal writes the session on employee sign-in.
+IRA polls `GET /api/ira/session`. The sign-in page writes the session.
 
 ## Demo walkthrough
 

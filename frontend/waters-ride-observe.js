@@ -437,7 +437,7 @@
       steps: [
         [0.0, "This is a complete liquid chromatography (LC) system, the way it sits on a lab bench: one tower of stacked modules."],
         [0.3, "Let's take it apart. Each module does one job: hold the solvents, pump them, inject the sample, separate it in the column, and detect what comes out."],
-        [0.7, "Laid out in the order the liquid flows, that's the whole of LC. Scroll to look inside each part. Drag to turn the machine."],
+        [0.7, "Laid out in the order the liquid flows, that's the whole of LC. Swipe to look inside each part. Drag to turn the machine."],
       ],
     });
   }
@@ -1623,7 +1623,7 @@
     const st = [
       [0.0, "A mass spectrometer weighs molecules. Strictly, it measures their mass-to-charge ratio, written m/z."],
       [0.3, "It works in three stages. Turn molecules into charged ions, filter the ions by m/z, then count them."],
-      [0.6, "It usually sits right after an LC, so the separated compounds arrive one at a time. Scroll to go through each stage."],
+      [0.6, "It usually sits right after an LC, so the separated compounds arrive one at a time. Swipe to go through each stage."],
     ];
     const sw = stepWeights(t, st);
     const a = sm(win(t, 0, 0.1));
