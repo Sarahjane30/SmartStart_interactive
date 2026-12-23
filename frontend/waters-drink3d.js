@@ -1,5 +1,5 @@
 /* 00 prologue character: a rigged human (three.js example model "Michelle", Mixamo rig) rendered as
-   a translucent, rim-lit body. Her skeleton is posed procedurally from scroll progress: she lifts the
+   a translucent, rim-lit body. Her skeleton is posed procedurally from the scene's progress (0..1): she lifts the
    glass, tilts it and drinks, and H2O molecules flow from the glass into the mouth, down the throat
    and into the body. waters-machine.js drives it through window.watersDrink3D.set(s). */
 import * as THREE from "three";
@@ -430,6 +430,11 @@ function mount(el) {
   const rimB = new THREE.DirectionalLight("#7a7dff", 1.8);
   rimB.position.set(1, 2, 3);
   scene.add(key, rimA, rimB);
+  fetchModel();
+}
+
+function fetchModel() {
+  if (!ready && !loading) load().catch(() => (loading = false));
 }
 
 window.watersDrink3D = {
@@ -437,7 +442,7 @@ window.watersDrink3D = {
   set(s, now) {
     S = s;
     if (!renderer) return;
-    if (!ready && !loading) load().catch(() => (loading = false));
+    fetchModel();
     render(now ?? performance.now());
   },
   core() {
@@ -445,7 +450,7 @@ window.watersDrink3D = {
     const p = rig.core.clone().project(camera);
     return [(p.x * 0.5 + 0.5) * host.clientWidth, (-p.y * 0.5 + 0.5) * host.clientHeight];
   },
-  get ready() {
-    return ready;
+  get loading() {
+    return loading && !ready;
   },
 };

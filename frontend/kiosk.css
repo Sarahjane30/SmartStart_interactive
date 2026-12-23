@@ -78,10 +78,12 @@ body.kiosk {
 
 /* ---------- the story, for fingers ---------- */
 
+.kiosk .wm:focus { outline: none; }
+.kiosk .wm-sep-cap strong { font-size: 1.7rem; }
+.kiosk .wm-sep-cap span { font-size: 1.15rem; }
 .kiosk .wm-close { width: 3rem; height: 3rem; font-size: 1.6rem; }
-.kiosk .wm-src-btn, .kiosk .wm-rail-btn, .kiosk .wm.is-opening .wm-open-skip { min-height: 2.6rem; padding-inline: 0.95rem; }
+.kiosk .wm-src-btn, .kiosk .wm-rail-btn { min-height: 2.6rem; padding-inline: 0.95rem; }
 .kiosk .wm-top-actions { flex: none; }
-.kiosk .wm.is-opening .wm-open-skip { align-items: center; line-height: 1; }
 .kiosk .wm-rail { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .kiosk .wm-rail-btn { flex: none; }
 @media (max-width: 1400px) { .kiosk .wm-brand { display: none; } }
@@ -90,8 +92,6 @@ body.kiosk {
 .kiosk .wm-sources ul { padding: 0; list-style: none; }
 .kiosk .wm-sources li { font-size: 0.85rem; line-height: 1.4; }
 .kiosk .wm-sources li span { display: block; }
-.has-touch .wm-open-cue .is-desk { display: none; }
-.has-touch .wm-open-cue .is-touch { display: inline; }
 
 @media (min-width: 900px) {
   .kiosk .wm-panel { width: 32vw; }
