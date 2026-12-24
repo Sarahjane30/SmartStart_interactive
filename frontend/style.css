@@ -3755,7 +3755,7 @@ body.wm-lock { overflow: hidden; }
   transform: translate3d(0, calc(-50% - var(--x) * 9vh), 0);
   font-kerning: normal; font-feature-settings: "ss01", "cv11";
 }
-.wm-open-line .ln { display: block; overflow: hidden; padding: 0 0.12em 0.1em 0; margin-bottom: -0.1em; white-space: nowrap; }
+.wm-open-line .ln { display: block; overflow: hidden; padding: 0.16em 0.2em 0.24em; margin: -0.16em -0.2em -0.24em; white-space: nowrap; }
 .wm-open-line .w {
   --w: clamp(0, calc((var(--r) * (var(--n) + 3) - var(--i)) / 3), 1);
   display: inline-block; opacity: calc(0.2 + var(--w) * 0.8);
@@ -3765,7 +3765,7 @@ body.wm-lock { overflow: hidden; }
 .wm-open-line em { font-style: normal; }
 .wm-open-line em .w {
   font-family: var(--wm-serif); font-style: italic; font-weight: 400;
-  font-size: 1.12em; line-height: 0.9; letter-spacing: -0.01em; padding-right: 0.04em;
+  font-size: 1.12em; line-height: 0.9; letter-spacing: -0.01em;
   color: transparent; -webkit-background-clip: text; background-clip: text; text-shadow: none;
   background-image: linear-gradient(100deg, #8fe6ff 0%, #60d6ff 30%, #6f8dff 65%, #b993ff 100%);
 }
@@ -3782,10 +3782,10 @@ body.wm-lock { overflow: hidden; }
 .wm-open-line[data-beat="bio"] { --dv: #ff9f86; }
 .wm-open-line[data-beat="dx"] { --dv: #6fe8c4; }
 .wm-open-line[data-beat="mat"] { --dv: #ffc983; }
-.wm-open-line.is-top .ln { display: inline; color: rgba(220, 232, 255, 0.85); }
+.wm-open-line.is-top .ln { display: inline; padding: 0; margin: 0; color: rgba(220, 232, 255, 0.85); }
 .wm-open-line.is-top .ln + .ln::before { content: " "; }
 .wm-open-div {
-  display: block; width: fit-content; white-space: pre; padding: 0 0.08em 0.16em 0; margin-bottom: 0.1rem;
+  display: block; width: fit-content; white-space: pre; margin-bottom: 0.1rem;
   font-size: clamp(2.8rem, min(5.4vw, 10.5vh), 5.8rem); font-weight: 650; line-height: 1; letter-spacing: -0.045em;
   color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(100deg, #f4f8ff 0%, color-mix(in srgb, var(--dv) 70%, #fff) 40%, var(--dv) 70%, #9d8cff 100%);
@@ -4844,7 +4844,7 @@ sup.gr-ref:hover { background: var(--blue-600); color: #fff; }
 }
 .wm-panel h2.wm-big em, .wm-big-close em {
   font-family: var(--wm-serif); font-style: italic; font-weight: 400;
-  display: inline-block; padding: 0 0.14em 0.08em 0.04em; margin-right: -0.1em;
+  display: inline-block;
   color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(100deg, #8fe6ff 0%, #60d6ff 45%, #6fa4ff 100%);
 }
@@ -4965,7 +4965,7 @@ sup.gr-ref:hover { background: var(--blue-600); color: #fff; }
 }
 .wm-scene-h em { font-style: normal; }
 .wm-scene-h em .w {
-  font-family: var(--wm-serif); font-style: italic; font-weight: 400; font-size: 1.1em; letter-spacing: -0.01em; padding-right: 0.04em;
+  font-family: var(--wm-serif); font-style: italic; font-weight: 400; font-size: 1.1em; letter-spacing: -0.01em;
   color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(100deg, #8fe6ff 0%, #60d6ff 30%, #6f8dff 65%, #b993ff 100%);
 }
@@ -5059,5 +5059,10 @@ sup.gr-ref:hover { background: var(--blue-600); color: #fff; }
   .wm-dk-ecg { stroke-dasharray: none; }
 }
 
-
-/* Gradient text paints only inside its box; pad it so descenders (y, g, p) and italic overhangs aren't clipped. */
+/* Gradient text only paints inside its own box, and tight tracking and italics push letters past it. Give every
+   gradient word room on all sides, then take the same amount back in margin so nothing moves. */
+.wm-open-line em .w, .wm-open-line.is-reveal strong .w, .wm-open-div, .wm-scene-h em .w, .wm-drink .wm-scene-h .w, .wm-dk-mid em,
+.wm-panel h2.wm-big span, .wm-panel h2.wm-big em, .wm-big-close, .wm-big-close em {
+  padding: 0.16em 0.18em 0.24em; margin: -0.16em -0.18em -0.24em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.wm-open-div { margin-bottom: 0; }
