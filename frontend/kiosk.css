@@ -37,7 +37,7 @@ body.kiosk {
 }
 .at-title span { display: block; }
 .at-subject {
-  display: block; padding: 0.06em 0.1em 0.16em 0; font: italic 400 1.32em/1 var(--serif); letter-spacing: -0.02em; white-space: nowrap;
+  display: block; padding: 0.12em 0.18em 0.24em; margin: -0.06em -0.18em -0.08em; font: italic 400 1.32em/1 var(--serif); letter-spacing: -0.02em; white-space: nowrap;
   color: transparent; background: linear-gradient(95deg, #86e4ff, #9aa6ff 60%, #c3a2ff); background-clip: text; -webkit-background-clip: text;
 }
 .at-subject.is-in { animation: atSwap 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }

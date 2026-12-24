@@ -76,6 +76,7 @@ expose the port to the venue network.
 
 If a visitor walks away, the story asks "Still exploring?" after 75 quiet seconds (twice that during
 a film) and returns to the front page 15 seconds later. Change the wait with `/?idle=120`.
+The last screen of the story returns to the front page by itself after 10 seconds.
 
 ## Layer 4 API
 

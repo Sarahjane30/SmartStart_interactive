@@ -49,8 +49,8 @@ IMPACT = {
 TECHNOLOGY = {"id": "technology", "universe": UNIVERSE}
 
 FINALE = {
-    "line": "Now you know what's inside.",
-    "sub": "Every day, labs around the world use Waters technology to answer that same question.",
+    "line": "Now you know Waters, right?",
+    "sub": "Every day, labs around the world use Waters technology to find out what's inside.",
 }
 
 

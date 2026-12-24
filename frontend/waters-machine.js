@@ -9,46 +9,17 @@
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const TAU = Math.PI * 2;
   const DEG = Math.PI / 180;
-  const PALETTE = {
-    night: {
-      cyan: [96, 214, 255],
-      blue: [96, 136, 255],
-      violet: [170, 128, 255],
-      ice: [218, 232, 255],
-      mint: [112, 238, 208],
-      amber: [255, 198, 120],
-      steel: [150, 165, 196],
-    },
-    /* Sampled from Waters corporate brand art: #0077BB white→blue field */
-    brand: {
-      cyan: [0, 119, 187],
-      blue: [0, 140, 205],
-      violet: [56, 150, 205],
-      ice: [28, 92, 138],
-      mint: [90, 175, 215],
-      amber: [0, 100, 160],
-      steel: [130, 170, 200],
-    },
-  };
   const C = {
-    cyan: PALETTE.night.cyan.slice(),
-    blue: PALETTE.night.blue.slice(),
-    violet: PALETTE.night.violet.slice(),
-    ice: PALETTE.night.ice.slice(),
-    mint: PALETTE.night.mint.slice(),
-    amber: PALETTE.night.amber.slice(),
-    steel: PALETTE.night.steel.slice(),
+    cyan: [96, 214, 255],
+    blue: [96, 136, 255],
+    violet: [170, 128, 255],
+    ice: [218, 232, 255],
+    mint: [112, 238, 208],
+    amber: [255, 198, 120],
+    steel: [150, 165, 196],
   };
   const AREA_COLORS = [C.cyan, C.mint, C.blue, C.violet];
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a))})`;
-  function applyPalette(brand) {
-    const src = brand ? PALETTE.brand : PALETTE.night;
-    Object.keys(src).forEach((k) => {
-      C[k][0] = src[k][0];
-      C[k][1] = src[k][1];
-      C[k][2] = src[k][2];
-    });
-  }
   const lerp = (a, b, k) => a + (b - a) * k;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
@@ -86,6 +57,7 @@
   };
   const SECTIONS = ["Introduction", "What Waters does", "Explore the science"];
   const NAV_LOCK_MS = 650; // one press or flick is one stop
+  const HOME_AFTER_MS = 10000; // the last screen makes way for the next visitor
 
   const fib = (n) =>
     Array.from({ length: n }, (_, i) => {
@@ -122,6 +94,7 @@
     navLock: 0,
     finale: false,
     finaleShown: false,
+    homeTimer: 0,
     assemble: 0,
     closing: 0,
     area: -1,
@@ -132,7 +105,6 @@
     proj: {},
     dust: [],
     endOrb: null,
-    brand: false,
     hud: 1,
     opening: false,
     px: -9999,
@@ -293,34 +265,18 @@
     const cy = S.h * 0.5;
     const R = Math.max(S.w, S.h);
     const hud = S.hud;
-    if (S.brand && !S.opening) {
-      const bg = ctx.createLinearGradient(0, 0, S.w, 0);
-      bg.addColorStop(0, "#ffffff");
-      bg.addColorStop(0.42, "#b7d9ee");
-      bg.addColorStop(1, "#0077bb");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, S.w, S.h);
-      const veil = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.7);
-      veil.addColorStop(0, "rgba(255,255,255,0.28)");
-      veil.addColorStop(0.55, "rgba(255,255,255,0)");
-      veil.addColorStop(1, "rgba(0,70,120,0.18)");
-      ctx.fillStyle = veil;
-      ctx.fillRect(0, 0, S.w, S.h);
-    } else {
-      // The vignette lives on a compositor layer behind the canvas: refilling a full-screen gradient every frame
-      // was the single most expensive thing the scene drew.
-      ctx.clearRect(0, 0, S.w, S.h);
-      const size = Math.round(R * 1.5);
-      const tx = Math.round(cx - size / 2);
-      const ty = Math.round(cy - size / 2);
-      const key = `${size}|${tx}|${ty}`;
-      if (bgEl && bgEl.dataset.k !== key) {
-        bgEl.dataset.k = key;
-        bgEl.style.width = bgEl.style.height = `${size}px`;
-        bgEl.style.transform = `translate3d(${tx}px,${ty}px,0)`;
-      }
+    // The vignette lives on a compositor layer behind the canvas: refilling a full-screen gradient every frame
+    // was the single most expensive thing the scene drew.
+    ctx.clearRect(0, 0, S.w, S.h);
+    const size = Math.round(R * 1.5);
+    const tx = Math.round(cx - size / 2);
+    const ty = Math.round(cy - size / 2);
+    const key = `${size}|${tx}|${ty}`;
+    if (bgEl && bgEl.dataset.k !== key) {
+      bgEl.dataset.k = key;
+      bgEl.style.width = bgEl.style.height = `${size}px`;
+      bgEl.style.transform = `translate3d(${tx}px,${ty}px,0)`;
     }
-    if (bgEl) bgEl.hidden = !!(S.brand && !S.opening);
 
     const m = Math.min(S.w, S.h);
     const ox = cx + S.smx * -14;
@@ -724,8 +680,9 @@
 
   /* ---------- prologue: a short film that plays by itself, then hands over to chapter 01 ---------- */
 
-  // Times are in seconds. Each beat is [fade in from, fully in, hold until, gone by].
+  // Times are in film seconds. Each beat is [fade in from, fully in, hold until, gone by].
   const FILM_END = 80;
+  const FILM_RATE = 1.25; // how fast the times below are played: 80 of them take 64 seconds
   const OPEN_BEATS = {
     drink: [-1, 0, 17, 18.2],
     within: [19.2, 20.2, 24.6, 25.6],
@@ -1259,8 +1216,6 @@
     S.opening = true;
     resize();
     Object.assign(OP, { p: 0, age: 0, after: 0, shock: false, ripples: [], flash: [-9, -9, -9, -9], st: stageAt(0) });
-    applyPalette(false);
-    root.classList.remove("is-brand");
     root.classList.add("is-opening");
     S.zoom = 1.4;
     S.shift = 0;
@@ -1276,7 +1231,6 @@
     resize();
     OP.after = 1;
     root.classList.remove("is-opening");
-    setBrandTheme(S.brand);
     S.assemble = 0.55;
     S.wheelAcc = 0;
     S.quietUntil = performance.now() + 900;
@@ -1291,7 +1245,7 @@
     // Hold the first frame until the character has loaded, but never leave a visitor waiting for her.
     const loading = !window.watersDrink3D || window.watersDrink3D.loading;
     if (loading && OP.p === 0 && OP.age < 6) return;
-    OP.p += dt;
+    OP.p += dt * FILM_RATE;
     OP.st = stageAt(OP.p);
     if (OP.p >= FILM_END) endOpening();
   }
@@ -2147,9 +2101,11 @@
     S.endOrb?.start();
     S.endOrb?.setThinking(true);
     setTimeout(() => S.endOrb?.setThinking(false), 1200);
+    S.homeTimer = setTimeout(close, HOME_AFTER_MS);
   }
 
   function leaveFinale() {
+    clearTimeout(S.homeTimer);
     S.finale = false;
     S.finaleShown = false;
     els.finale.classList.remove("is-show");
@@ -2280,26 +2236,6 @@
   $(".wm-src-btn").addEventListener("click", () => (els.sources.hidden = !els.sources.hidden));
   els.sources.querySelector(".wm-sources-close").addEventListener("click", () => (els.sources.hidden = true));
 
-  const themeBtn = $(".wm-theme-toggle");
-  function setBrandTheme(on) {
-    S.brand = !!on;
-    applyPalette(S.brand);
-    root.classList.toggle("is-brand", S.brand);
-    if (themeBtn) {
-      themeBtn.setAttribute("aria-pressed", S.brand ? "true" : "false");
-      const label = themeBtn.querySelector(".wm-theme-toggle-text");
-      if (label) label.textContent = S.brand ? "Brand on" : "Brand";
-      themeBtn.title = S.brand ? "Switch to night colors" : "Waters brand colors";
-    }
-    if (S.data) {
-      renderPanel();
-      S.uni?.setData(comp("technology").universe);
-    }
-  }
-  if (themeBtn) {
-    themeBtn.addEventListener("click", () => setBrandTheme(!S.brand));
-  }
-
   /* ---------- open / close ---------- */
 
   async function load() {
@@ -2318,7 +2254,8 @@
     leaveFinale();
     S.uni?.leave();
     Object.assign(S, { uniK: 0, active: null, at: -1, seen: -1, navLock: 0, area: -1, assemble: 0, closing: 0, last: 0 });
-    setBrandTheme(false);
+    renderPanel();
+    S.uni?.setData(comp("technology").universe);
     syncGuide();
     if (opEls.box) startOpening();
     else goTo(0);
@@ -2341,6 +2278,7 @@
   function close() {
     if (!S.open) return;
     S.open = false;
+    clearTimeout(S.homeTimer);
     cancelAnimationFrame(S.raf);
     leaveRide();
     S.opening = false;
