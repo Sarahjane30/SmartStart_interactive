@@ -1,6 +1,6 @@
 /* Waters LC-MS — "How it works": the third-person track of the ride.
    The camera stays outside the machine. Each chapter puts one real part on stage,
-   opens it up in an x-ray schematic, and lets scroll scrub the mechanism itself:
+   opens it up in an x-ray schematic, and plays the mechanism itself:
    pistons stroke, the rotor turns, bands pull apart, light dips, ions are filtered.
    The last chapter hands the visitor the choice to become the sample. */
 (function (global) {
@@ -9,7 +9,7 @@
   const RIDE = global.WatersRide;
   if (!RIDE || !RIDE.kit) return;
   const kit = RIDE.kit;
-  const { S, R, G, W, win, sm, bell, type, ghost, hot, linkRow, bgBlack, bgVoid, stars, flash } = kit;
+  const { S, R, G, W, win, sm, bell, type, ghost, hot, bgBlack, bgVoid, stars, flash } = kit;
   const { TAU, DEG, v, lerp, clamp, rgba, CYAN, MINT, VIOLET } = G;
   const MAGENTA = [255, 96, 196];
   const WHITE = [255, 255, 255];
@@ -40,7 +40,7 @@
 
   function layout() {
     const wide = S.w >= 860;
-    const fs = clamp(Math.min(S.w * 0.0125, S.h * 0.025), 15, 18);
+    const fs = clamp(Math.min(S.w * 0.014, S.h * 0.0275), 17, 26);
     const size = clamp(Math.min(S.w * 0.03, S.h * 0.052), 22, 40);
     const textTop = Math.max(S.h * 0.5, Math.min(S.h * 0.66, S.h - 30 - (44 + 3 * fs * 1.45))) - size * 0.62 - 30;
     const above = Math.min(S.h * 0.6, textTop);
@@ -437,7 +437,7 @@
       steps: [
         [0.0, "This is a complete liquid chromatography (LC) system, the way it sits on a lab bench: one tower of stacked modules."],
         [0.3, "Let's take it apart. Each module does one job: hold the solvents, pump them, inject the sample, separate it in the column, and detect what comes out."],
-        [0.7, "Laid out in the order the liquid flows, that's the whole of LC. Swipe to look inside each part. Drag to turn the machine."],
+        [0.7, "Laid out in the order the liquid flows, that's the whole of LC. Next, look inside each part. Drag to turn the machine."],
       ],
     });
   }
@@ -572,7 +572,7 @@
     label(`${Math.round(pB * 100)}% B`, cxp + 10, cyp - 14, e2, { color: WHITE, size: 11 });
     label("THE GRADIENT", gx0 + 10, gy0 + 6, e2 * 0.8);
     leave();
-    lesson(t, L, { kicker: "LC  ·  01 / 06", title: "The solvents", steps: st });
+    lesson(t, L, { kicker: "LC", title: "The solvents", steps: st });
   }
 
   /* ---------- 02 · pump ---------- */
@@ -682,7 +682,7 @@
     c.stroke();
     label("1 + 2 = steady", fx0, fy + 18, e2 * 0.8, { weight: 500 });
     leave();
-    lesson(t, L, { kicker: "LC  ·  02 / 06", title: "The pump", steps: st });
+    lesson(t, L, { kicker: "LC", title: "The pump", steps: st });
   }
 
   /* ---------- 03 · injector ---------- */
@@ -797,7 +797,7 @@
     type(injecting ? "INJECT" : "LOAD", O[0], O[1] - 4, { size: 20, weight: 800, alpha: a, c, track: 0.08 });
     label(rk > 0.02 && rk < 0.98 ? "turning 60°…" : "ROTOR POSITION", O[0], O[1] + 18, a * 0.6, { align: "center", weight: 500, size: 9 });
     leave();
-    lesson(t, L, { kicker: "LC  ·  03 / 06", title: "The injector", steps: st });
+    lesson(t, L, { kicker: "LC", title: "The injector", steps: st });
   }
 
   /* ---------- 04 · column ---------- */
@@ -973,7 +973,7 @@
     c.stroke();
     whisper("ZOOM ×100,000", mx, my - mr - 14, e1 * 0.8, { align: "center", size: 9.5, weight: 600, color: [140, 210, 255] });
     whisper(stuck ? "B: holding on…" : "B: let go…", mx, my + mr + 16, e1, { align: "center", size: 10, weight: 600, color: [210, 190, 255] });
-    lesson(t, L, { kicker: "LC  ·  04 / 06", title: "The column", steps: st, y: L.wide ? h * 0.66 : h * 0.62 });
+    lesson(t, L, { kicker: "LC", title: "The column", steps: st, y: L.wide ? h * 0.66 : h * 0.62 });
   }
 
   /* ---------- 05 · UV detector ---------- */
@@ -1091,7 +1091,7 @@
     label("SIGNAL", gx0 + 6, gb - gh - 16, Math.max(e2, a * 0.5));
     label("TIME →", gx1, gb + 14, a * 0.5, { align: "right", weight: 500 });
     leave();
-    lesson(t, L, { kicker: "LC  ·  05 / 06", title: "The UV detector", steps: st });
+    lesson(t, L, { kicker: "LC", title: "The UV detector", steps: st });
   }
 
   /* ---------- 06 · reading the chromatogram ---------- */
@@ -1195,7 +1195,7 @@
       });
       callout(box.x0 + pb.x * span, box.base - pb.h * box.height - 4, box.x0 + pb.x * span - 40, box.base - box.height - 6, "TWO COMPOUNDS, ONE PEAK?", e2, { align: "right", color: [255, 190, 235], sub: "the mass spectrometer can tell" });
     }
-    lesson(t, L, { kicker: "LC  ·  06 / 06", title: "Reading the peaks", steps: st, y: h * 0.7 });
+    lesson(t, L, { kicker: "LC", title: "Reading the peaks", steps: st, y: h * 0.7 });
   }
 
   /* ---------- 07 · electrospray ion source ---------- */
@@ -1322,7 +1322,7 @@
     label("VACUUM", 990, 384, a * 0.6, { align: "right", color: [255, 190, 235] });
     callout(780, Y + 12, 700, Y + 150, "IONS", e2, { align: "right", color: WHITE });
     leave();
-    lesson(t, L, { kicker: "MS  ·  01 / 03", title: "The ion source", steps: st, color: [255, 170, 225] });
+    lesson(t, L, { kicker: "MS", title: "The ion source", steps: st, color: [255, 170, 225] });
   }
 
   /* ---------- 08 · quadrupole ---------- */
@@ -1444,7 +1444,7 @@
     label(`FILTER SET TO  m/z ${sel.toFixed(0)}`, sx0 - 14, sy + 2, a, { align: "right", color: WHITE });
     label("m/z  →", sx1 + 14, sy + 2, a * 0.5, { weight: 500 });
     leave();
-    lesson(t, L, { kicker: "MS  ·  02 / 03", title: "The quadrupole", steps: st, color: [255, 170, 225] });
+    lesson(t, L, { kicker: "MS", title: "The quadrupole", steps: st, color: [255, 170, 225] });
   }
 
   /* ---------- 09 · detector & spectrum ---------- */
@@ -1539,7 +1539,7 @@
     }
     label("MASS SPECTRUM", gx1, gb - gh - 10, Math.max(e2, a * 0.5), { align: "right" });
     leave();
-    lesson(t, L, { kicker: "MS  ·  03 / 03", title: "Counting ions", steps: st, color: [255, 170, 225] });
+    lesson(t, L, { kicker: "MS", title: "Counting ions", steps: st, color: [255, 170, 225] });
   }
 
   /* ---------- 10 · your turn ---------- */
@@ -1623,7 +1623,7 @@
     const st = [
       [0.0, "A mass spectrometer weighs molecules. Strictly, it measures their mass-to-charge ratio, written m/z."],
       [0.3, "It works in three stages. Turn molecules into charged ions, filter the ions by m/z, then count them."],
-      [0.6, "It usually sits right after an LC, so the separated compounds arrive one at a time. Swipe to go through each stage."],
+      [0.6, "It usually sits right after an LC, so the separated compounds arrive one at a time. Next, go through each stage."],
     ];
     const sw = stepWeights(t, st);
     const a = sm(win(t, 0, 0.1));
@@ -1672,15 +1672,6 @@
       const ul = over ? 1 : 0.25 + pulse * 0.1;
       c.fillRect(w / 2 - (tw * ul) / 2, y + fs * 0.75, tw * ul, 1.5);
       whisper(lc ? "Same machine. This time, you ride inside it as one of the molecules." : "Same instrument. This time, you are the ion.", w / 2, y + fs * 1.6, b * 0.65, { align: "center", track: 0.06, size: 11 });
-      linkRow(
-        [
-          lc ? ["NEXT: HOW MS WORKS  →", () => kit.switchTrack("observe-ms")] : ["HOW LC WORKS", () => kit.switchTrack("observe-lc")],
-          ["↺  WATCH AGAIN", () => kit.autopilot(0, 4, true)],
-          ["BACK TO THE MACHINE", () => kit.close()],
-        ],
-        h * 0.84,
-        b
-      );
     };
   }
 
@@ -1700,12 +1691,14 @@
     kind: "lc",
     names: LC_NAMES,
     draw: track([ov, solv, pump, inject, column, detect, read, finale("lc")]),
+    secs: [24, 24, 24, 24, 24, 24, 24, 10],
     grab: (c) => c !== 6 && c !== 7,
   });
   RIDE.registerTrack("observe-ms", {
     kind: "ms",
     names: MS_NAMES,
     draw: track([msOverview, esi, quad, count, finale("ms")]),
+    secs: [24, 24, 24, 24, 10],
     energy: () => true,
     grab: () => false,
   });

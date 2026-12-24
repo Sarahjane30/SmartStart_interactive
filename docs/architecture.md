@@ -29,7 +29,7 @@ Every record is synthetic so the joiner workspace and IRA can be built without r
 **Endpoints**
 - `GET /api/waters` — public company story; no visitor or joiner data
 
-**UI:** front page → full-screen “What is Waters?” machine. Closing it, or walking away, returns to the front page. No sign-in.
+**UI:** front page → full-screen “What is Waters?” story: introduction, what Waters does and why it matters, then the four divisions, always in that order. Visitors can go back but not jump ahead. Closing it, or walking away, returns to the front page. No sign-in.
 
 ## Layer 4 — IRA intelligence
 

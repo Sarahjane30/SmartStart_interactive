@@ -1,6 +1,6 @@
-/* Waters // How it all connects — full-screen interactive machine for kiosk visitors.
-   Motion is the navigation: tap a part to isolate it, tap again to zoom, swipe or scroll to
-   travel through the story. It ends with something from the visitor's own day. */
+/* What is Waters? — the kiosk story. It plays an introduction, then guides the visitor through a fixed
+   list of stops (see buildStops): what Waters does, why it matters, and the four divisions one step at a
+   time. Next, a swipe, the wheel and the arrow keys all move exactly one stop; nothing can be skipped to. */
 
 (function () {
   const root = document.getElementById("wm");
@@ -24,7 +24,7 @@
       cyan: [0, 119, 187],
       blue: [0, 140, 205],
       violet: [56, 150, 205],
-      ice: [210, 232, 245],
+      ice: [28, 92, 138],
       mint: [90, 175, 215],
       amber: [0, 100, 160],
       steel: [130, 170, 200],
@@ -69,33 +69,23 @@
   }
   const ctx = canvas.getContext("2d");
   const els = {
-    labels: $(".wm-labels"),
-    markers: $(".wm-markers"),
     panel: $(".wm-panel"),
-    intro: $(".wm-intro"),
-    rail: $(".wm-rail"),
-    hint: $(".wm-hint"),
+    path: $(".wm-path"),
+    guide: $(".wm-guide"),
+    back: $(".wm-guide-back"),
+    next: $(".wm-guide-next"),
     finale: $(".wm-finale"),
-    youWord: $(".wm-you-word"),
-    youCard: $(".wm-you-float"),
     sources: $(".wm-sources"),
   };
 
-  const ORDER = ["science", "impact", "technology", "world", "people", "you"];
+  const ORDER = ["science", "impact", "technology"];
   const LAYOUT = {
-    science: { pos: [-2.4, 0.2, 0.35], hit: [0.5, 1.55], label: [0, 1.62, 0], zoom: [1.5, 2.15] },
-    technology: { pos: [0, 1.6, -0.4], hit: [1.4, 0.72], label: [0, 0.82, 0], zoom: [1.2, 1.6] },
-    impact: { pos: [2.4, 0.2, 0.3], hit: [1.15, 1.05], label: [0, 1.0, 0], zoom: [1.45, 2.05] },
-    world: { pos: [1.6, -1.5, -0.9], hit: [0.78, 0.78], label: [0, 0.86, 0], zoom: [1.15, 1.15] },
-    people: { pos: [-1.6, -1.5, -0.9], hit: [0.8, 0.78], label: [0, 0.86, 0], zoom: [1.15, 1.15] },
-    you: { pos: [0, -1.9, 1.4], hit: [0.42, 0.42], label: [0, 0.4, 0], zoom: [1.05, 1.05] },
+    science: { pos: [-2.4, 0.2, 0.35], zoom: 1.5 },
+    technology: { pos: [0, 1.6, -0.4], zoom: 1.2 },
+    impact: { pos: [2.4, 0.2, 0.3], zoom: 1.2 },
   };
-  const HINTS = {
-    overview: "Tap any part to open it · swipe or scroll to travel",
-    active: "Tap the part again to zoom · swipe or scroll for next",
-    deep: "Swipe or scroll for next",
-    universe: "Choose an area to explore · swipe or scroll for the next chapter",
-  };
+  const SECTIONS = ["Introduction", "What Waters does", "Explore the science"];
+  const NAV_LOCK_MS = 650; // one press or flick is one stop
 
   const fib = (n) =>
     Array.from({ length: n }, (_, i) => {
@@ -104,24 +94,6 @@
       const th = Math.PI * (3 - Math.sqrt(5)) * i;
       return [Math.cos(th) * r, y, Math.sin(th) * r];
     });
-  const GLOBE_DOTS = fib(260);
-  const NODE_DIRS = Array.from({ length: 9 }, (_, i) => {
-    const a = -Math.PI / 2 + (i / 9) * TAU;
-    const r = i % 2 ? 0.78 : 1.08;
-    return [Math.cos(a) * r * 1.15, Math.sin(a) * r * 0.9, Math.sin(a * 3) * 0.22];
-  });
-  const NODE_EDGES = (() => {
-    const set = new Set();
-    NODE_DIRS.forEach((a, i) => {
-      NODE_DIRS.map((b, j) => [j, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])])
-        .filter(([j]) => j !== i)
-        .sort((p, q) => p[1] - q[1])
-        .slice(0, 3)
-        .forEach(([j]) => set.add(i < j ? `${i}-${j}` : `${j}-${i}`));
-    });
-    return [...set].map((k) => k.split("-").map(Number));
-  })();
-
   const S = {
     data: null,
     opts: {},
@@ -143,27 +115,18 @@
     zoom: 0.9,
     shift: 0,
     shiftY: 0,
-    hover: null,
     active: null,
-    level: 1,
-    intro: true,
+    stops: [],
+    at: -1,
+    seen: -1,
+    navLock: 0,
     finale: false,
     finaleShown: false,
     assemble: 0,
     closing: 0,
-    youT: 0,
-    youStage: 0,
-    choice: null,
-    chainT: 0,
-    chamber: -1,
-    division: 0,
-    site: null,
-    node: null,
     area: -1,
-    globeSpin: 0,
-    globeTarget: null,
     wheelAcc: 0,
-    wheelLock: 0,
+    quietUntil: 0,
     touchY: null,
     fx: {},
     proj: {},
@@ -176,9 +139,8 @@
     py: -9999,
     uni: null,
     uniK: 0,
-    uniText: false,
   };
-  [...ORDER, "core"].forEach((id) => (S.fx[id] = { a: 0, k: 1, open: 0 }));
+  [...ORDER, "core"].forEach((id) => (S.fx[id] = { a: 0 }));
   for (let i = 0; i < 150; i += 1) {
     S.dust.push({
       p: [(Math.random() - 0.5) * 13, (Math.random() - 0.5) * 8, -5 + Math.random() * 8],
@@ -441,7 +403,7 @@
 
   function drawPipes() {
     ORDER.forEach((id, idx) => {
-      const a = Math.min(S.fx.core.a, S.fx[id].a) * (id === "you" && S.active !== "you" ? 0.35 : 1);
+      const a = Math.min(S.fx.core.a, S.fx[id].a);
       if (a <= 0.02) return;
       const to = posOf(id);
       const ctrl = pipeCtrl(to);
@@ -583,7 +545,6 @@
   }
 
   function drawChambers(P, a, k) {
-    const open = S.fx.technology.open;
     ctx.globalCompositeOperation = "lighter";
     const l = project([P[0] - 0.28 * k, P[1], P[2]]);
     const r = project([P[0] + 0.28 * k, P[1], P[2]]);
@@ -601,58 +562,45 @@
       glow(lerp(l.x, r.x, u), lerp(l.y, r.y, u), 0.07 * l.s, u < 0.5 ? C.cyan : C.violet, 0.8 * a);
     }
     [0, 1].forEach((i) => {
-      const off = (i ? 1 : -1) * (0.74 + open * 0.3) * k;
+      const off = (i ? 1 : -1) * 0.74 * k;
       const c = [P[0] + off, P[1], P[2]];
       const col = i ? C.violet : C.cyan;
-      const focus = S.chamber === -1 || S.chamber === i ? 1 : 0.35;
-      const R = (0.46 + open * 0.2 + (S.chamber === i ? 0.06 : 0)) * k;
+      const R = 0.46 * k;
       const pc = project(c);
-      glow(pc.x, pc.y, R * pc.s * 1.1, col, 0.3 * a * focus);
+      glow(pc.x, pc.y, R * pc.s * 1.1, col, 0.3 * a);
       ctx.globalCompositeOperation = "source-over";
-      glassSphere(pc.x, pc.y, R * 0.42 * pc.s, col, a * focus);
+      glassSphere(pc.x, pc.y, R * 0.42 * pc.s, col, a);
       ctx.globalCompositeOperation = "lighter";
-      glow(pc.x, pc.y, R * 0.25 * pc.s, col, 0.8 * a * focus * (0.8 + 0.2 * Math.sin(S.t * 2 + i)));
+      glow(pc.x, pc.y, R * 0.25 * pc.s, col, 0.8 * a * (0.8 + 0.2 * Math.sin(S.t * 2 + i)));
       const dir = i ? -1 : 1;
       for (let j = 0; j < 3; j += 1) {
         const pts = ring(
           c,
           R * (1 - j * 0.17),
-          S.t * (0.45 + j * 0.25) * dir + j * 1.1 + open * 0.6,
+          S.t * (0.45 + j * 0.25) * dir + j * 1.1,
           j * 0.95 + 0.35,
           S.t * (0.7 + j * 0.3),
           56
         );
-        strokePts(pts, col, (0.75 - j * 0.12) * a * focus, 1.4, pc.z, 0.28);
-      }
-      if (open > 0.2) {
-        const steps = 3;
-        for (let s = 0; s < steps; s += 1) {
-          const ang = S.t * 0.6 * dir + (s / steps) * TAU;
-          const bp = project([c[0] + Math.cos(ang) * R * 1.25, c[1] + Math.sin(ang) * R * 0.35, c[2] + Math.sin(ang) * R * 1.25]);
-          glow(bp.x, bp.y, 0.1 * bp.s, col, open * a * focus);
-          dot(bp.x, bp.y, 0.025 * bp.s, C.ice, open * a * focus);
-        }
+        strokePts(pts, col, (0.75 - j * 0.12) * a, 1.4, pc.z, 0.28);
       }
     });
   }
 
   /* The LC/MS ride is its own full-screen film; the machine sleeps underneath until it ends. */
-  function enterRide(kind, trackName = "observe", back = null) {
-    if (!window.WatersRide) return;
-    hideIntro();
-    if (S.finale) leaveFinale();
+  function enterRide(track) {
+    if (!window.WatersRide || S.ride) return;
     S.ride = true;
     cancelAnimationFrame(S.raf);
     root.classList.add("is-ride");
     window.WatersRide.open({
-      track: `${trackName}-${["ms", "bio", "dx", "mat"].includes(kind) ? kind : "lc"}`,
+      track,
       onClose: () => {
         if (!S.ride) return;
         S.ride = false;
         root.classList.remove("is-ride");
         if (!S.open) return;
-        if (back === "universe" && S.active === "technology" && uniOn()) S.uni.redive();
-        else overview();
+        S.uni?.refocus();
         S.last = 0;
         cancelAnimationFrame(S.raf);
         S.raf = requestAnimationFrame(frame);
@@ -660,9 +608,8 @@
     });
   }
 
-  /* Chapter 03 hub. The universe draws on this canvas so the rail and camera stay put;
-     the chapter panel becomes its text version. Without the module the old panel remains. */
-  const uniOn = () => !!S.uni && S.active === "technology" && !S.uniText && !S.finale;
+  /* The science chapter draws on this canvas, so the camera carries straight into it. */
+  const uniOn = () => !!S.uni && S.active === "technology" && !S.finale;
 
   function makeUniverse() {
     if (S.uni || !window.WatersUniverse || !window.WatersSim) return;
@@ -681,13 +628,15 @@
       esc,
       root,
       cursor: (c) => (canvas.style.cursor = c),
-      onJourney: (track, kind) => enterRide(kind, track, "universe"),
-      onText: () => {
-        S.uniText = true;
-        renderPanel();
-        setHint();
-        requestAnimationFrame(() => els.panel.querySelector("h2")?.focus({ preventScroll: true }));
+      onFilm: enterRide,
+      onArea: (i) => goTo(firstStop(i)),
+      onStep: (i, n) => goTo(firstStop(i) + n),
+      areaState: (i) => {
+        const first = firstStop(i);
+        const last = first + S.stops.filter((q) => q.area === i).length - 1;
+        return S.seen > last ? "done" : first <= S.seen + 1 ? "open" : "locked";
       },
+      stepOpen: (i, n) => firstStop(i) + n <= S.seen,
     });
   }
 
@@ -767,187 +716,10 @@
     });
   }
 
-  function drawGlobe(P, a, k, o = {}) {
-    const open = S.fx.world.open;
-    const R = (0.58 + open * 1.0) * k;
-    if (S.globeTarget !== null) {
-      let d = S.globeTarget - S.globeSpin;
-      d = ((d + Math.PI) % TAU + TAU) % TAU - Math.PI;
-      S.globeSpin += d * 0.06;
-    } else {
-      S.globeSpin += reduce ? 0 : 0.0016;
-    }
-    const spin = S.globeSpin;
-    const sph = (lat, lon) => [
-      P[0] + R * Math.cos(lat) * Math.cos(lon + spin),
-      P[1] + R * Math.sin(lat),
-      P[2] + R * Math.cos(lat) * Math.sin(lon + spin),
-    ];
-    const pc = project(P);
-    ctx.globalCompositeOperation = "lighter";
-    const gridCol = o.calm ? C.ice : C.blue;
-    if (!o.calm) glow(pc.x, pc.y, R * pc.s * 1.35, C.blue, 0.2 * a);
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const pts = [];
-      for (let i = 0; i <= 64; i += 1) pts.push(project(sph(lat * DEG, (i / 64) * TAU)));
-      strokePts(pts, gridCol, (o.calm ? 0.14 : 0.32) * a, 0.9, pc.z, 0.12);
-    }
-    for (let m = 0; m < 12; m += 1) {
-      const pts = [];
-      for (let i = 0; i <= 48; i += 1) pts.push(project(sph(-90 * DEG + (i / 48) * Math.PI, (m / 12) * TAU)));
-      strokePts(pts, gridCol, (o.calm ? 0.1 : 0.22) * a, 0.8, pc.z, 0.1);
-    }
-    if (o.dots !== false) for (const d of GLOBE_DOTS) {
-      const p = project(add(P, [
-        R * (d[0] * Math.cos(spin) - d[2] * Math.sin(spin)),
-        R * d[1],
-        R * (d[0] * Math.sin(spin) + d[2] * Math.cos(spin)),
-      ]));
-      if (p.z < pc.z - 0.1) continue;
-      dot(p.x, p.y, 0.012 * p.s, C.ice, 0.35 * a);
-    }
-    strokePts(ring(P, R * (o.calm ? 1.28 : 1.14), 1.2, 0.35, S.t * 0.2, 80), C.cyan, 0.3 * a, 1, pc.z, 0.15);
-    if (o.sites === false) return R;
-
-    const sites = S.data?.components.find((c) => c.id === "world")?.sites || [];
-    const hub = sites.find((s) => s.hq);
-    S.proj.sites = {};
-    const sitePts = {};
-    sites.forEach((s) => {
-      const p3 = sph(s.lat * DEG, -s.lon * DEG);
-      const p = project(p3);
-      sitePts[s.id] = p3;
-      const front = p.z >= pc.z - 0.05;
-      S.proj.sites[s.id] = { x: p.x, y: p.y, front };
-      const col = s.hq ? C.amber : C.cyan;
-      const sel = S.site === s.id;
-      const pulse = 0.6 + 0.4 * Math.sin(S.t * 3 + s.lat);
-      glow(p.x, p.y, (sel ? 0.3 : 0.18) * p.s * (0.8 + pulse * 0.4), col, (front ? 0.9 : 0.2) * a);
-      dot(p.x, p.y, 0.03 * p.s, C.ice, (front ? 1 : 0.3) * a);
-    });
-    if (open > 0.3 && hub) {
-      sites
-        .filter((s) => !s.hq)
-        .forEach((s, i) => {
-          const a3 = sitePts[hub.id];
-          const b3 = sitePts[s.id];
-          const mid = mix(a3, b3, 0.5);
-          const lift = add(P, mix([0, 0, 0], [mid[0] - P[0], mid[1] - P[1], mid[2] - P[2]], 1.45));
-          const pts = [];
-          for (let j = 0; j <= 30; j += 1) pts.push(project(bez(a3, lift, b3, j / 30)));
-          strokePts(pts, C.amber, 0.45 * a * open, 1.1, pc.z - 0.4, 0.2);
-          const u = (S.t * 0.35 + i * 0.3) % 1;
-          const q = project(bez(a3, lift, b3, u));
-          glow(q.x, q.y, 0.08 * q.s, C.amber, 0.8 * a * open);
-        });
-    }
-  }
-
-  function drawPeople(P, a, k) {
-    const open = S.fx.people.open;
-    const R = (0.55 + open * 1.0) * k;
-    const nodes = S.data?.components.find((c) => c.id === "people")?.nodes || [];
-    const spin = Math.sin(S.t * 0.25) * lerp(0.9, 0.18, open);
-    const pts3 = NODE_DIRS.map(([x, y, z]) => [
-      P[0] + R * (x * Math.cos(spin) - z * Math.sin(spin)),
-      P[1] + R * y,
-      P[2] + R * (x * Math.sin(spin) + z * Math.cos(spin)),
-    ]);
-    const pts = pts3.map(project);
-    const pc = project(P);
-    ctx.globalCompositeOperation = "lighter";
-    glow(pc.x, pc.y, R * pc.s * 1.2, C.violet, 0.14 * a);
-    NODE_EDGES.forEach(([i, j], e) => {
-      const hot = nodes[i]?.id === S.node || nodes[j]?.id === S.node;
-      ctx.strokeStyle = rgba(hot ? C.cyan : C.ice, (hot ? 0.6 : 0.2) * a);
-      ctx.lineWidth = hot ? 1.4 : 0.9;
-      ctx.beginPath();
-      ctx.moveTo(pts[i].x, pts[i].y);
-      ctx.lineTo(pts[j].x, pts[j].y);
-      ctx.stroke();
-      const u = (S.t * 0.4 + e * 0.17) % 1;
-      glow(lerp(pts[i].x, pts[j].x, u), lerp(pts[i].y, pts[j].y, u), 0.05 * pc.s, C.cyan, 0.6 * a);
-    });
-    pts.forEach((p, i) => {
-      ctx.strokeStyle = rgba(C.ice, 0.08 * a);
-      ctx.beginPath();
-      ctx.moveTo(pc.x, pc.y);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    });
-    glassSphere(pc.x, pc.y, 0.1 * pc.s * k, C.violet, a);
-    S.proj.nodes = {};
-    pts.forEach((p, i) => {
-      const n = nodes[i];
-      if (!n) return;
-      S.proj.nodes[n.id] = { x: p.x, y: p.y, front: true };
-      const col = S.node === n.id ? C.cyan : C.ice;
-      const size = 0.065 * p.s * (S.node === n.id ? 1.3 : 1);
-      glow(p.x, p.y, size * 3.5, col, 0.55 * a);
-      dot(p.x, p.y, size * 0.55, col, a);
-    });
-  }
-
-  function youPath() {
-    const P = posOf("you");
-    const ctrl = [P[0] + 1.2, (P[1] + 0) / 2 - 0.2, P[2] * 0.4 + 0.6];
-    return (u) => bez(P, ctrl, [0, 0, 0], u);
-  }
-
-  function drawYou(P, a) {
-    const p = project(P);
-    const isActive = S.active === "you";
-    ctx.globalCompositeOperation = "lighter";
-    const born = isActive ? ease((S.youT - 1.6) / 0.9) : 1;
-    const size = (isActive ? 0.13 : 0.07) * p.s * (0.6 + 0.4 * born);
-    const pulse = 0.75 + 0.25 * Math.sin(S.t * 2.2);
-    glow(p.x, p.y, size * 5 * pulse, C.amber, 0.45 * a * born);
-    dot(p.x, p.y, size * 0.55, C.ice, a * born);
-    strokePts(ring(P, isActive ? 0.28 : 0.16, 1.3, 0.2, S.t * 0.9, 40), C.amber, 0.55 * a * born, 1, p.z, 0.3);
-
-    if (!isActive) return;
-    const chain = S.choice?.chain || [];
-    const prog = ease(S.chainT / 2.6);
-    if (prog <= 0) return;
-    const path = youPath();
-    const pts = [];
-    const steps = 60;
-    for (let i = 0; i <= Math.round(steps * prog); i += 1) pts.push(project(path(i / steps)));
-    ctx.lineCap = "round";
-    strokePts(pts, C.amber, 0.25, 6, undefined);
-    strokePts(pts, C.amber, 0.9, 1.6, undefined);
-    const head = pts[pts.length - 1];
-    if (prog < 1) glow(head.x, head.y, 0.25 * head.s, C.amber, 0.9);
-    const fs = Math.max(11, Math.round(S.h / 66));
-    ctx.font = `600 ${fs}px 'IBM Plex Mono', monospace`;
-    ctx.textBaseline = "middle";
-    const n = chain.length;
-    chain
-      .slice()
-      .reverse()
-      .forEach((c, i) => {
-        const u = i / (n - 1);
-        if (prog < u - 0.001) return;
-        const q = project(path(u));
-        glow(q.x, q.y, 0.18 * q.s, i === 0 ? C.amber : C.cyan, 0.8);
-        dot(q.x, q.y, 3, C.ice, 1);
-        if (i === 0 || i === n - 1 || S.narrow) return;
-        ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = rgba(C.ice, 0.85);
-        ctx.fillText(c.name.toUpperCase(), q.x + fs * 1.3, q.y);
-        ctx.fillStyle = rgba(C.amber, 0.7);
-        ctx.fillText(c.level.toUpperCase(), q.x + fs * 1.3, q.y - fs * 1.3);
-        ctx.globalCompositeOperation = "lighter";
-      });
-  }
-
   const DRAW = {
     science: (P, a, k) => drawColumn(P, a, k),
     technology: (P, a, k) => drawChambers(P, a, k),
     impact: (P, a, k) => drawImpact(P, a, k),
-    world: (P, a, k) => drawGlobe(P, a, k),
-    people: (P, a, k) => drawPeople(P, a, k),
-    you: (P, a) => drawYou(P, a),
   };
 
   /* ---------- prologue: a short film that plays by itself, then hands over to chapter 01 ---------- */
@@ -1178,7 +950,7 @@
     return [x, Math.cos(a) * r, Math.sin(a) * r];
   }
 
-  const OP = { p: 0, age: 0, after: 0, quietUntil: 0, shock: false, ripples: [], flash: [-9, -9, -9, -9], st: { A: 0, B: 0, e: 0 } };
+  const OP = { p: 0, age: 0, after: 0, shock: false, ripples: [], flash: [-9, -9, -9, -9], st: { A: 0, B: 0, e: 0 } };
   const opEls = {
     box: $(".wm-open"),
     lines: [...root.querySelectorAll(".wm-open [data-beat]")],
@@ -1490,7 +1262,6 @@
     applyPalette(false);
     root.classList.remove("is-brand");
     root.classList.add("is-opening");
-    els.intro.classList.add("is-gone");
     S.zoom = 1.4;
     S.shift = 0;
     S.cam = [0, 0, 0];
@@ -1499,26 +1270,18 @@
     root.focus({ preventScroll: true });
   }
 
-  // `land` is the natural end of the film: the camera hands over to chapter 01 instead of the landing card.
-  function endOpening(land = false) {
+  function endOpening() {
     if (!S.opening) return;
     S.opening = false;
     resize();
-    OP.after = land ? 1 : 0.4;
+    OP.after = 1;
     root.classList.remove("is-opening");
     setBrandTheme(S.brand);
-    S.assemble = land ? 0.55 : 0;
-    S.intro = true;
+    S.assemble = 0.55;
     S.wheelAcc = 0;
-    OP.quietUntil = performance.now() + (land ? 900 : 2200);
+    S.quietUntil = performance.now() + 900;
     S.touchY = null;
-    setHint();
-    if (land) return goStep(0);
-    setTimeout(() => {
-      if (!S.open || S.opening || !S.intro) return;
-      els.intro.classList.remove("is-gone");
-      $(".wm-begin").focus({ preventScroll: true });
-    }, 650);
+    goTo(0);
   }
 
   function tickOpening(dt) {
@@ -1530,7 +1293,7 @@
     if (loading && OP.p === 0 && OP.age < 6) return;
     OP.p += dt;
     OP.st = stageAt(OP.p);
-    if (OP.p >= FILM_END) endOpening(true);
+    if (OP.p >= FILM_END) endOpening();
   }
 
   function kfCamera(K) {
@@ -2131,63 +1894,32 @@
   /* ---------- frame ---------- */
 
   function targets() {
-    const active = S.active;
-    const youLit = active === "you" && S.chainT > 2.2;
     if (S.opening) {
-      ORDER.forEach((id) => Object.assign(S.fx[id], { ta: 0, tk: 1, topen: 0 }));
-      S.fx.core.ta = 0;
+      [...ORDER, "core"].forEach((id) => (S.fx[id].ta = 0));
       return;
     }
-    ORDER.forEach((id) => {
-      const fx = S.fx[id];
-      let a;
-      if (S.finale) a = 1 - ease(S.closing * 1.2);
-      else if (active) a = id === active ? 1 : active === "you" ? (youLit ? 0.22 : 0.04) : 0.15;
-      else if (S.hover) a = id === S.hover ? 1 : 0.26;
-      else a = S.intro ? (id === "you" ? 0.45 : 0.72) : id === "you" ? 0.6 : 0.92;
-      fx.ta = a * ease(S.assemble * 1.3 - ORDER.indexOf(id) * 0.08) * (1 - ease(S.uniK));
-      fx.tk = id === active || id === S.hover ? 1.08 : 1;
-      fx.topen = id === active ? (id === "technology" ? (S.level > 1 || S.chamber >= 0 ? 1 : 0.35) : 1) : 0;
+    const hide = 1 - ease(S.uniK);
+    ORDER.forEach((id, i) => {
+      const a = S.finale ? 1 - ease(S.closing * 1.2) : id === S.active ? 1 : 0.15;
+      S.fx[id].ta = a * ease(S.assemble * 1.3 - i * 0.08) * hide;
     });
-    const core = S.fx.core;
-    core.ta = S.finale
-      ? 1 - ease(S.closing) * 0.85
-      : active === "you"
-        ? youLit
-          ? 0.75
-          : 0.06
-        : active
-          ? 0.22
-          : S.hover
-            ? 0.4
-            : 1;
-    core.ta *= 1 - ease(S.uniK);
+    S.fx.core.ta = (S.finale ? 1 - ease(S.closing) * 0.85 : 0.22) * hide;
   }
 
   function cameraTargets() {
     if (S.opening) return openingCamera();
-    const active = S.active;
     let cam = [0, 0, 0];
     let zoom = S.narrow ? 0.78 : 1;
     let shift = 0;
-    if (active) {
-      const L = LAYOUT[active];
+    if (S.active) {
+      const L = LAYOUT[S.active];
       cam = L.pos.slice();
-      zoom = L.zoom[S.level > 1 ? 1 : 0] * (S.narrow ? 0.72 : 1);
-      if (active === "you") {
-        cam = [0.35, -1.0, 0.7];
-        zoom = S.youT > 3 ? 1.05 : 1.5;
-        if (S.narrow) zoom *= 0.95;
-      }
-      if (active === "science") cam = [cam[0] + 0.35, cam[1], cam[2]];
-      if (!S.narrow) shift = -S.w * 0.19;
-    }
-    if (S.intro && !active && !S.finale && !S.narrow) {
-      shift = S.w * 0.16;
-      zoom = 0.86;
+      zoom = L.zoom * (S.narrow ? 0.72 : 1);
+      if (S.active === "science") cam[0] += 0.35;
+      if (!S.narrow) shift = -S.w * 0.25;
     }
     if (S.finale) zoom = (S.narrow ? 0.78 : 1) * (1 - ease(S.closing) * 0.25);
-    let shiftY = S.narrow && !S.finale ? -S.h * (active ? 0.27 : S.intro ? 0.16 : 0) : 0;
+    let shiftY = S.narrow && S.active ? -S.h * 0.27 : 0;
     if (S.uniK > 0.001) {
       const u = ease(S.uniK);
       zoom *= 1 + 1.6 * u;
@@ -2205,10 +1937,6 @@
     S.t += dt * speed;
     S.assemble = S.opening ? 0 : Math.min(1, S.assemble + dt / (reduce ? 0.2 : 2.4));
     S.closing = clamp(S.closing + (S.finale ? dt / 1.4 : -dt / 0.8), 0, 1);
-    if (S.active === "you") {
-      S.youT += dt;
-      if (S.choice) S.chainT += dt;
-    }
     S.smx = lerp(S.smx, S.mx, Math.min(1, dt * 3));
     S.smy = lerp(S.smy, S.my, Math.min(1, dt * 3));
 
@@ -2221,8 +1949,6 @@
     [...ORDER, "core"].forEach((id) => {
       const fx = S.fx[id];
       fx.a = lerp(fx.a, fx.ta ?? 0, k6);
-      fx.k = lerp(fx.k, fx.tk ?? 1, k6);
-      fx.open = lerp(fx.open, fx.topen ?? 0, Math.min(1, dt * 2.4));
     });
     const ct = cameraTargets();
     const kc = Math.min(1, dt * (S.opening ? 8 : 2.2));
@@ -2233,7 +1959,7 @@
     const idleYaw = S.active ? 0 : Math.sin(S.t * 0.11) * (S.opening ? 0.12 : 0.3);
     S.yaw = lerp(S.yaw, (idleYaw + S.smx * (S.active ? 0.14 : S.opening ? 0.05 : 0.38)), kc);
     S.pitch = lerp(S.pitch, (0.16 + S.smy * (S.active ? 0.06 : S.opening ? 0.03 : 0.16)), kc);
-    S.hud = lerp(S.hud, S.opening ? (OP.p < OPEN_BEATS.puzzle[0] ? 0.3 : 0) : S.intro ? 0.4 : 1, Math.min(1, dt * 1.5));
+    S.hud = lerp(S.hud, S.opening ? (OP.p < OPEN_BEATS.puzzle[0] ? 0.3 : 0) : 1, Math.min(1, dt * 1.5));
 
     for (const d of S.dust) {
       d.p[0] += d.v[0] * dt * speed;
@@ -2264,538 +1990,141 @@
       }
       const fx = S.fx[o.id];
       S.proj[o.id] = project(o.P);
-      if (fx.a > 0.01) DRAW[o.id](o.P, fx.a, fx.k);
+      if (fx.a > 0.01) DRAW[o.id](o.P, fx.a, 1.08);
     }
     if (!coreDrawn) drawCore();
     ctx.globalCompositeOperation = "source-over";
     S.uni?.draw(dt, S.uniK, S.proj.technology);
 
-    syncDom();
     if (S.finale && S.closing > 0.85 && !S.finaleShown) showFinale();
     S.raf = requestAnimationFrame(frame);
   }
 
-  /* ---------- DOM overlays ---------- */
+  /* ---------- the guided path ---------- */
 
   function comp(id) {
     return S.data?.components.find((c) => c.id === id);
   }
 
-  function buildLabels() {
-    els.labels.innerHTML = ORDER.map((id) => {
-      const c = comp(id);
-      return `<button type="button" class="wm-label" data-part="${id}"><span class="wm-label-idx">${c.index}</span><span class="wm-label-name">${esc(c.label)}</span></button>`;
-    }).join("");
-    els.labels.querySelectorAll(".wm-label").forEach((b) => {
-      b.addEventListener("mouseenter", () => (S.hover = b.dataset.part));
-      b.addEventListener("mouseleave", () => (S.hover = null));
-      b.addEventListener("focus", () => (S.hover = b.dataset.part));
-      b.addEventListener("blur", () => (S.hover = null));
-      b.addEventListener("click", () => select(b.dataset.part));
-    });
-    els.rail.innerHTML =
-      (opEls.box
-        ? `<button type="button" class="wm-rail-btn wm-rail-open" data-step="open" title="Prologue"><span>00</span><em>Prologue</em></button>`
-        : "") +
-      ORDER.map((id, i) => {
-        const c = comp(id);
-        return `<button type="button" class="wm-rail-btn" data-step="${i}" title="${esc(c.label)}"><span>${c.index}</span><em>${esc(c.label)}</em></button>`;
-      }).join("") +
-      `<button type="button" class="wm-rail-btn wm-rail-end" data-step="6" title="Finish"><span>07</span><em>Finish</em></button>`;
-    els.rail.querySelectorAll(".wm-rail-btn").forEach((b) =>
-      b.addEventListener("click", () => (b.dataset.step === "open" ? enterOpening() : goStep(Number(b.dataset.step))))
-    );
+  // One flat list in telling order. `section` is the part of the path it belongs to; `name` is what Next calls it.
+  function buildStops() {
+    const areas = comp("technology").universe.areas;
+    S.stops = [
+      { chapter: "science", section: 1, name: "What Waters does" },
+      { chapter: "impact", section: 1, name: "Why it matters" },
+      { chapter: "technology", section: 2, area: -1, name: "Explore the science" },
+      ...areas.flatMap((a, area) =>
+        a.steps.map((x, n) => ({ chapter: "technology", section: 2, area, step: n, name: n ? x.title : a.division }))
+      ),
+      { chapter: "finale", section: 3, name: "Finish" },
+    ];
+    els.path.innerHTML = SECTIONS.map((name) => `<li><span>${esc(name)}</span><i></i></li>`).join("");
     els.sources.querySelector(".wm-sources-list").innerHTML = S.data.sources
-      .map((s) => `<li>${esc(s.label)}<span>${esc(new URL(s.url).hostname.replace(/^www\./, ""))}</span></li>`)
+      .map((x) => `<li>${esc(x.label)}<span>${esc(new URL(x.url).hostname.replace(/^www\./, ""))}</span></li>`)
       .join("");
   }
 
-  /* Labels are pinned to 3D anchors; on short screens they collide. Nudge overlapping pills
-     apart vertically and keep them below the top chapter rail. y is each pill's bottom edge. */
-  function spreadLabels(boxes) {
-    const gap = 6;
-    const rb = els.rail?.getBoundingClientRect();
-    const rootTop = root.getBoundingClientRect().top;
-    const minBottom = (rb && rb.height ? rb.bottom - rootTop : 0) + gap;
-    const maxBottom = root.clientHeight - 40;
-    for (let it = 0; it < 8; it += 1) {
-      let moved = false;
-      boxes.forEach((a) => {
-        a.y = Math.min(maxBottom, Math.max(a.y, minBottom + a.h));
-      });
-      for (let i = 0; i < boxes.length; i += 1) {
-        for (let j = i + 1; j < boxes.length; j += 1) {
-          const a = boxes[i];
-          const b = boxes[j];
-          if (Math.abs(a.x - b.x) * 2 >= a.w + b.w + gap * 2) continue;
-          const [up, dn] = a.y <= b.y ? [a, b] : [b, a];
-          const overlap = up.y + gap - (dn.y - dn.h);
-          if (overlap <= 0) continue;
-          up.y -= overlap / 2;
-          dn.y += overlap / 2;
-          moved = true;
-        }
-      }
-      if (!moved) break;
-    }
+  const firstStop = (area) => S.stops.findIndex((x) => x.area === area && !x.step);
+
+  // From the overview of the divisions, Next resumes at the first one not finished yet.
+  function nextStop() {
+    if (S.stops[S.at]?.area !== -1) return S.at + 1;
+    const open = S.stops.find((x, i) => i > S.seen && i > S.at);
+    if (!open) return S.stops.length - 1;
+    return open.area >= 0 ? firstStop(open.area) : S.stops.indexOf(open);
   }
 
-  function syncDom() {
-    root.classList.toggle("is-intro", S.intro);
-    const showLabels = !S.intro && !S.active && !S.finale && S.assemble > 0.7;
-    els.labels.classList.toggle("is-show", showLabels);
-    const boxes = [];
-    els.labels.querySelectorAll(".wm-label").forEach((b) => {
-      const id = b.dataset.part;
-      const p = S.proj[id];
-      if (!p) return;
-      const L = LAYOUT[id].label;
-      const q = project(add(posOf(id), L));
-      if (!b._w || b._wAt !== innerWidth) {
-        b._w = b.offsetWidth;
-        b._h = b.offsetHeight;
-        b._wAt = innerWidth;
+  function goTo(i) {
+    const stop = S.stops[i];
+    if (!stop || i > Math.max(S.seen, S.at) + 1) return;
+    const forward = i >= S.at;
+    if (S.finale) leaveFinale();
+    S.at = i;
+    S.seen = Math.max(S.seen, i);
+    if (stop.chapter === "finale") {
+      S.uni?.leave();
+      enterFinale();
+    } else {
+      if (S.active !== stop.chapter) {
+        if (S.active === "technology") S.uni?.leave();
+        S.active = stop.chapter;
+        S.area = -1;
+        renderPanel(forward);
       }
-      boxes.push({ b, id, x: q.x, y: q.y, w: b._w, h: b._h });
-    });
-    spreadLabels(boxes);
-    boxes.forEach(({ b, id, x, y }) => {
-      b._y = b._y == null ? y : b._y + (y - b._y) * 0.25;
-      b.style.transform = `translate(${Math.round(x)}px, ${Math.round(b._y)}px) translate(-50%, -100%)`;
-      b.classList.toggle("is-hover", S.hover === id);
-      b.classList.toggle("is-dim", !!S.hover && S.hover !== id);
-    });
+      if (stop.chapter === "technology") S.uni?.show(stop.area, stop.step || 0);
+    }
+    syncGuide();
+  }
 
-    const markers = [];
-    if (S.active === "world" && S.fx.world.open > 0.6) {
-      (comp("world")?.sites || []).forEach((s) => {
-        const p = S.proj.sites?.[s.id];
-        if (p) markers.push({ key: `site-${s.id}`, id: s.id, kind: "site", x: p.x, y: p.y, front: p.front, text: s.name, hq: s.hq });
-      });
-    }
-    if (S.active === "people" && S.fx.people.open > 0.6) {
-      (comp("people")?.nodes || []).forEach((n) => {
-        const p = S.proj.nodes?.[n.id];
-        if (p) markers.push({ key: `node-${n.id}`, id: n.id, kind: "node", x: p.x, y: p.y, front: true, text: n.name });
-      });
-    }
-    const want = markers.map((m) => m.key).join("|");
-    if (els.markers.dataset.keys !== want) {
-      els.markers.dataset.keys = want;
-      els.markers.innerHTML = markers
-        .map(
-          (m) =>
-            `<button type="button" class="wm-marker${m.hq ? " is-hq" : ""}" data-kind="${m.kind}" data-id="${m.id}"><i></i>${esc(m.text)}</button>`
-        )
-        .join("");
-      els.markers.querySelectorAll(".wm-marker").forEach((b) => {
-        b.addEventListener("click", () => (b.dataset.kind === "site" ? pickSite(b.dataset.id) : pickNode(b.dataset.id)));
-        if (b.dataset.kind === "node") {
-          b.addEventListener("mouseenter", () => pickNode(b.dataset.id, true));
-        }
-      });
-    }
-    markers.forEach((m, i) => {
-      const b = els.markers.querySelector(`[data-kind="${m.kind}"][data-id="${m.id}"]`);
-      if (!b) return;
-      const crowded = markers
-        .slice(0, i)
-        .some((o) => o.front && m.front && Math.abs(o.y - m.y) < 26 && Math.abs(o.x - m.x) < 130);
-      b.classList.toggle("is-left", crowded);
-      b.style.transform = `translate(${Math.round(m.x)}px, ${Math.round(m.y)}px)${crowded ? " translateX(calc(-100% + 12px))" : ""}`;
-      b.classList.toggle("is-back", !m.front);
-      b.classList.toggle("is-on", S.site === m.id || S.node === m.id);
-    });
+  function step(dir) {
+    const now = performance.now();
+    if (S.opening || S.at < 0 || now < S.navLock) return;
+    const i = dir > 0 ? nextStop() : S.at - 1;
+    if (i < 0 || i >= S.stops.length) return;
+    S.navLock = now + NAV_LOCK_MS;
+    goTo(i);
+  }
 
-    if (S.active === "you") {
-      const stage = S.youT > 3.2 ? 4 : S.youT > 2.5 ? 3 : S.youT > 1.6 ? 2 : S.youT > 0.6 ? 1 : 0;
-      if (stage !== S.youStage) {
-        S.youStage = stage;
-        root.dataset.you = String(stage);
-        if (stage === 4) els.panel.classList.add("is-show");
-      }
-      const p = S.proj.you;
-      if (p) els.youCard.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
-      const prog = ease(S.chainT / 2.6);
-      const items = els.panel.querySelectorAll(".wm-chain li");
-      const n = items.length;
-      items.forEach((li, i) => li.classList.toggle("is-lit", prog >= (n - 1 - i) / (n - 1) - 0.001));
-    } else if (root.dataset.you) {
-      delete root.dataset.you;
-      S.youStage = 0;
-    }
+  function syncGuide() {
+    const stop = S.stops[S.at];
+    root.classList.toggle("is-universe", uniOn());
+    root.classList.toggle("is-finale", S.finale);
+    if (!stop) return;
+    els.back.disabled = S.at === 0;
+    els.next.hidden = S.finale;
+    if (!S.finale) els.next.querySelector("span").textContent = `Next: ${S.stops[nextStop()].name}`;
+    [...els.path.children].forEach((li, n) => {
+      const mine = S.stops.map((x, i) => [x, i]).filter(([x]) => x.section === n);
+      const first = mine.length ? mine[0][1] : -1;
+      const last = mine.length ? mine[mine.length - 1][1] : -1;
+      const done = stop.section > n;
+      li.classList.toggle("is-done", done);
+      li.classList.toggle("is-on", stop.section === n);
+      li.toggleAttribute("aria-current", stop.section === n);
+      li.style.setProperty("--p", done ? 1 : stop.section === n ? (S.at - first + 1) / (last - first + 1) : 0);
+    });
   }
 
   /* ---------- panels ---------- */
 
-  function kicker(c) {
-    return `<p class="wm-kicker"><span>${c.index}</span>${esc(c.label)}</p>`;
-  }
-
-  function navFooter(id) {
-    const i = ORDER.indexOf(id);
-    const prev = i > 0 ? comp(ORDER[i - 1]).label : "Overview";
-    const next = i < ORDER.length - 1 ? comp(ORDER[i + 1]).label : "Finish";
-    return `<footer class="wm-panel-nav">
-      <button type="button" class="wm-nav-btn" data-nav="-1">← ${esc(prev)}</button>
-      <button type="button" class="wm-nav-btn primary" data-nav="1">${esc(next)} →</button>
-    </footer>`;
-  }
-
-  const DIV_COLORS = ["cyan", "violet", "mint", "blue"];
-  const divColor = (name) => {
-    const i = (S.data?.company.divisions || []).findIndex((d) => d.name === name);
-    return rgba(C[DIV_COLORS[Math.max(0, i)]], 1);
-  };
-  const divChips = (names) =>
-    `<span class="wm-div-chips">${names.map((n) => `<span style="--c:${divColor(n)}">${esc(n)}</span>`).join("")}</span>`;
-
-  function uniTextHTML(u) {
-    return `<button type="button" class="wm-uni-return">← Back to the interactive universe</button>
-      <p class="wm-uni-tlegend">${esc(u.legend.simulation)}. ${esc(u.legend.labels)}. ${esc(u.legend.products)}.</p>
-      <h3>${esc(u.title)}</h3>
-      <ul class="wm-uni-tlist">${u.areas
-        .map(
-          (a) => `<li style="--c:${divColor(a.division)}"><strong>${esc(a.division)}</strong>
-            <span>${esc(a.subtitle)}. ${esc(a.tagline)}</span>
-            <span>${esc(a.teaser)}</span>
-            <em>${a.steps ? `Interactive: ${a.steps.map((x) => esc(x.title)).join(" · ")}` : a.experience === "available" ? "Interactive journeys available" : "Interactive experience in progress"}</em>
-            ${a.note ? `<span class="wm-muted">${esc(a.note)}</span>` : ""}</li>`
-        )
-        .join("")}</ul>`;
-  }
-
   const PANELS = {
     science(c) {
-      return `${kicker(c)}<h2 class="wm-big"><span>${esc(c.headline[0])}</span> <em>${esc(c.headline[1])}</em></h2>
+      return `<h2 class="wm-big"><span>${esc(c.headline[0])}</span> <em>${esc(c.headline[1])}</em></h2>
         <p class="wm-big-lead">${esc(c.intro)}</p>
         <ol class="wm-big-steps">${c.steps
-          .map(
-            (x, i) => `<li style="--i:${i}"><button type="button" class="wm-big-step"${x.ride ? ` data-ride="${x.ride}"` : ""}>
-              <b>${String(i + 1).padStart(2, "0")}</b><strong>${esc(x.name)}</strong><span>${esc(x.line)}</span></button></li>`
-          )
-          .join("")}</ol>
-        <h3>Four divisions, one mission</h3>
-        <ul class="wm-big-divs">${c.division_lines
-          .map((d, i) => `<li style="--c:${rgba(C[DIV_COLORS[i]], 1)}"><strong>${esc(d.name)}</strong><span>${esc(d.line)}</span></li>`)
-          .join("")}</ul>`;
+          .map((x, i) => `<li class="wm-big-step" style="--i:${i}"><b>${i + 1}</b><div><strong>${esc(x.name)}</strong><span>${esc(x.line)}</span></div></li>`)
+          .join("")}</ol>`;
     },
     impact(c) {
-      return `${kicker(c)}<h2 class="wm-big"><span>${esc(c.headline[0])}</span> <em>${esc(c.headline[1])}</em></h2>
-        <p class="wm-big-lead">${esc(c.intro)}</p>
+      return `<h2 class="wm-big"><span>${esc(c.headline[0])}</span> <em>${esc(c.headline[1])}</em></h2>
         <ul class="wm-big-cards">${c.cards
           .map(
-            (a, i) => `<li data-area="${i}" tabindex="0" style="--c:${rgba(AREA_COLORS[i], 1)}"><i></i><strong>${esc(a.name)}</strong><span>${esc(a.line)}</span></li>`
+            (a, i) => `<li data-area="${i}" style="--c:${rgba(AREA_COLORS[i], 1)}"><i></i><strong>${esc(a.name)}</strong><span>${esc(a.line)}</span></li>`
           )
           .join("")}</ul>
         <p class="wm-big-close">${esc(c.closing[0])} <em>${esc(c.closing[1])}</em></p>`;
     },
-    technology(c) {
-      const u = S.uni && c.universe;
-      return `${kicker(c)}<h2 tabindex="-1">${esc(c.title)}</h2>
-        ${u ? uniTextHTML(c.universe) : ""}
-        <p class="wm-lead">${esc(c.lead)}</p>
-        <div class="wm-chambers">${c.chambers
-          .map(
-            (ch, i) => `<article class="wm-chamber${S.chamber === i ? " is-on" : ""}" data-ch="${i}" tabindex="0">
-              <header><span class="wm-ch-tag">${esc(ch.short)}</span><strong>${esc(ch.name)}</strong></header>
-              <ol class="wm-steps">${ch.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
-              <p>${esc(ch.simple)}</p>
-              <button type="button" class="wm-ride-enter" data-ride="${i === 1 ? "ms" : "lc"}" data-track="observe">How it works →</button>
-              <button type="button" class="wm-ride-enter is-dive" data-ride="${i === 1 ? "ms" : "lc"}" data-track="ride">${i === 1 ? "Ride the ions" : "Become the sample"} →</button>
-              <button type="button" class="wm-deep-btn" aria-expanded="false">Explain deeper</button>
-              <div class="wm-deeper" hidden><span>The technical version</span>${esc(ch.deeper)}</div>
-            </article>`
-          )
-          .join("")}</div>
-        <p class="wm-plain"><span>Together</span>Think of it as separating and identifying what's inside a sample.</p>
-        ${
-          c.beyond
-            ? `<h3>Beyond LC–MS <small>the other three divisions</small></h3>
-              <div class="wm-chambers is-beyond">${c.beyond
-                .map(
-                  (b) => `<article class="wm-chamber is-beyond" style="--c:${divColor(b.division)}">
-                    <header><span class="wm-ch-tag">${esc(b.short)}</span><strong>${esc(b.name)}</strong></header>
-                    ${divChips([b.division])}
-                    <ol class="wm-steps">${b.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
-                    <p>${esc(b.simple)}</p>
-                    <button type="button" class="wm-deep-btn" aria-expanded="false">Explain deeper</button>
-                    <div class="wm-deeper" hidden><span>The technical version</span>${esc(b.deeper)}</div>
-                  </article>`
-                )
-                .join("")}</div>`
-            : ""
-        }`;
-    },
-    world(c) {
-      const site = c.sites.find((s) => s.id === S.site);
-      return `${kicker(c)}<h2>${esc(c.title)}</h2>
-        <div class="wm-stat"><strong>≈&nbsp;${esc(S.data.company.colleagues.replace("~", ""))}</strong><span>colleagues worldwide</span></div>
-        <p class="wm-lead">${esc(c.lead)}</p>
-        <h3>Explore locations</h3>
-        <div class="wm-sites">${c.sites
-          .map(
-            (s) => `<button type="button" class="wm-site${s.id === S.site ? " is-on" : ""}${s.hq ? " is-hq" : ""}" data-site="${s.id}">
-              <strong>${esc(s.name)}</strong><span>${esc(s.country)}${s.hq ? " · headquarters" : ""}</span></button>`
-          )
-          .join("")}</div>
-        ${
-          site
-            ? `<div class="wm-site-detail"><p class="wm-site-name">${esc(site.name)} <small>${esc(site.country)}</small></p>
-              <p>${esc(site.what)}</p>
-              ${site.layers ? `<div class="wm-flow">${site.layers.map((l) => `<span>${esc(l)}</span>`).join("<i>→</i>")}</div>` : ""}</div>`
-            : `<p class="wm-muted">Pick a location — on the globe or here.</p>`
-        }`;
-    },
-    people(c) {
-      const node = c.nodes.find((n) => n.id === S.node);
-      return `${kicker(c)}<h2>${esc(c.title)}</h2>
-        <p class="wm-lead">${esc(c.lead)}</p>
-        <div class="wm-nodes">${c.nodes
-          .map(
-            (n) => `<button type="button" class="wm-node${n.id === S.node ? " is-on" : ""}" data-node="${n.id}">
-              ${esc(n.name)}</button>`
-          )
-          .join("")}</div>
-        <p class="wm-node-what">${node ? `<strong>${esc(node.name)}</strong> ${esc(node.what)}` : "Tap a group to see what it does."}</p>
-`;
-    },
-    you(c) {
-      return `${kicker(c)}<h2>${esc(c.title)}</h2>
-        <p class="wm-lead">${esc(c.lead)}</p>
-        <div class="wm-choices">${c.choices
-          .map((o) => `<button type="button" class="wm-choice${o === S.choice ? " is-on" : ""}" data-choice="${o.id}" aria-pressed="${o === S.choice}">${esc(o.name)}</button>`)
-          .join("")}</div>
-        ${
-          S.choice
-            ? `<p class="wm-choice-line">${esc(S.choice.line)}</p>
-        <ol class="wm-chain">${S.choice.chain
-          .map((l) => `<li><small>${esc(l.level)}</small><strong>${esc(l.name)}</strong></li>`)
-          .join("")}</ol>`
-            : ""
-        }`;
-    },
   };
 
-  function renderPanel() {
-    const id = S.active;
-    if (!id) {
-      els.panel.classList.remove("is-show");
-      els.panel.inert = false;
-      return;
-    }
-    const c = comp(id);
-    els.panel.dataset.part = id;
-    const body = PANELS[id](c);
-    els.panel.innerHTML = `<div class="wm-panel-body">${body}</div>${navFooter(id)}`;
-    const hub = id === "technology" && uniOn();
-    els.panel.classList.toggle("is-show", (id !== "you" || S.youStage >= 4) && !hub);
-    els.panel.inert = hub;
-    if (id === "you") {
-      els.youCard.innerHTML = S.choice ? `<strong>You</strong><span class="l2">${esc(S.choice.short)}</span>` : "";
-    }
-    wirePanel(id);
-  }
-
-  function wirePanel(id) {
-    const P = els.panel;
-    P.querySelectorAll("[data-nav]").forEach((b) =>
-      b.addEventListener("click", () => goStep(ORDER.indexOf(S.active) + Number(b.dataset.nav)))
-    );
-    if (id === "science") {
-      P.querySelectorAll(".wm-big-step[data-ride]").forEach((b) => b.addEventListener("click", () => enterRide(b.dataset.ride)));
-    }
-    if (id === "impact") {
-      P.querySelectorAll("[data-area]").forEach((li) => {
-        const on = () => (S.area = Number(li.dataset.area));
-        li.addEventListener("mouseenter", on);
-        li.addEventListener("focus", on);
-        li.addEventListener("mouseleave", () => (S.area = -1));
-      });
-    }
-    if (id === "technology") {
-      P.querySelector(".wm-uni-return")?.addEventListener("click", () => {
-        S.uniText = false;
-        renderPanel();
-        setHint();
-      });
-      P.querySelectorAll("[data-ride]").forEach((b) =>
-        b.addEventListener("click", (e) => {
-          e.stopPropagation();
-          enterRide(b.dataset.ride, b.dataset.track);
-        })
-      );
-      P.querySelectorAll(".wm-chamber.is-beyond").forEach((card) =>
-        card.querySelector(".wm-deep-btn").addEventListener("click", (e) => {
-          const d = card.querySelector(".wm-deeper");
-          d.hidden = !d.hidden;
-          e.currentTarget.textContent = d.hidden ? "Explain deeper" : "Keep it simple";
-          e.currentTarget.setAttribute("aria-expanded", String(!d.hidden));
-        })
-      );
-      P.querySelectorAll(".wm-chamber:not(.is-beyond)").forEach((card) => {
-        const on = () => {
-          S.chamber = Number(card.dataset.ch);
-          P.querySelectorAll(".wm-chamber").forEach((c) => c.classList.toggle("is-on", c === card));
-        };
-        card.addEventListener("mouseenter", on);
-        card.addEventListener("focus", on);
-        card.addEventListener("click", () => {
-          on();
-          enterRide(Number(card.dataset.ch) === 1 ? "ms" : "lc");
-        });
-        card.querySelector(".wm-deep-btn")?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const d = card.querySelector(".wm-deeper");
-          d.hidden = !d.hidden;
-          e.currentTarget.textContent = d.hidden ? "Explain deeper" : "Keep it simple";
-          e.currentTarget.setAttribute("aria-expanded", String(!d.hidden));
-          on();
-        });
-      });
-    }
-    if (id === "world") {
-      P.querySelectorAll("[data-site]").forEach((b) => b.addEventListener("click", () => pickSite(b.dataset.site)));
-    }
-    if (id === "you") {
-      P.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => pickChoice(b.dataset.choice)));
-    }
-    if (id === "people") {
-      P.querySelectorAll("[data-node]").forEach((b) => {
-        b.addEventListener("mouseenter", () => pickNode(b.dataset.node, true));
-        b.addEventListener("click", () => pickNode(b.dataset.node));
-      });
-    }
-  }
-
-  function pickSite(id) {
-    const s = comp("world").sites.find((x) => x.id === id);
-    if (!s) return;
-    S.site = id;
-    S.globeTarget = Math.PI / 2 + s.lon * DEG + S.yaw;
-    renderPanel();
-  }
-
-  function pickChoice(id) {
-    S.choice = comp("you").choices.find((x) => x.id === id) || null;
-    S.chainT = 0;
-    renderPanel();
-    els.panel.querySelector(".wm-chain")?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  }
-
-  function pickNode(id, soft) {
-    if (S.node === id && soft) return;
-    S.node = id;
-    const what = els.panel.querySelector(".wm-node-what");
-    const n = comp("people").nodes.find((x) => x.id === id);
-    if (what && n) what.innerHTML = `<strong>${esc(n.name)}</strong> ${esc(n.what)}`;
-    els.panel.querySelectorAll(".wm-node").forEach((b) => b.classList.toggle("is-on", b.dataset.node === id));
-  }
-
-  /* ---------- navigation ---------- */
-
-  function setHint() {
-    const key = uniOn()
-      ? "universe"
-      : S.active
-      ? ["world", "people", "you"].includes(S.active) || S.level > 1
-        ? "deep"
-        : "active"
-      : "overview";
-    els.hint.textContent = S.finale ? "" : HINTS[key];
-    root.classList.toggle("is-active", !!S.active);
-    root.classList.toggle("is-universe", uniOn());
-    root.classList.toggle("is-finale", S.finale);
-    els.rail.querySelectorAll(".wm-rail-btn").forEach((b) => {
-      const i = Number(b.dataset.step);
-      b.classList.toggle("is-on", S.finale ? i === 6 : ORDER[i] === S.active);
+  function renderPanel(forward = true) {
+    const body = PANELS[S.active];
+    els.panel.classList.toggle("is-show", !!body && !S.finale);
+    els.panel.inert = !body;
+    if (!body) return;
+    els.panel.dataset.part = S.active;
+    els.panel.innerHTML = `<div class="wm-panel-body ${forward ? "is-next" : "is-back"}">${body(comp(S.active))}</div>`;
+    els.panel.querySelectorAll("[data-area]").forEach((li) => {
+      const i = Number(li.dataset.area);
+      li.addEventListener("pointerenter", () => (S.area = i));
+      li.addEventListener("pointerleave", () => (S.area = -1));
     });
   }
 
-  function hideIntro() {
-    if (!S.intro) return;
-    S.intro = false;
-    els.intro.classList.add("is-gone");
-  }
-
-  function select(id) {
-    hideIntro();
-    if (S.finale) leaveFinale();
-    if (S.active === id && id === "technology" && uniOn()) {
-      /* the hub has its own depth; re-selecting the chapter keeps it */
-    } else if (S.active === id) {
-      if (["science", "impact", "technology"].includes(id)) {
-        S.level = S.level > 1 ? 1 : 2;
-        if (id === "technology" && S.level > 1 && S.chamber < 0) S.chamber = 0;
-        renderPanel();
-      }
-    } else {
-      if (S.active === "technology") S.uni?.leave();
-      S.active = id;
-      S.uniText = reduce;
-      S.level = 1;
-      S.chamber = -1;
-      S.site = null;
-      S.node = null;
-      S.area = -1;
-      S.globeTarget = null;
-      S.youT = 0;
-      S.youStage = 0;
-      S.choice = null;
-      S.chainT = 0;
-      delete root.dataset.you;
-      renderPanel();
-    }
-    S.hover = null;
-    setHint();
-  }
-
-  function overview() {
-    if (S.finale) leaveFinale();
-    if (S.active === "technology") S.uni?.leave();
-    S.active = null;
-    S.level = 1;
-    S.globeTarget = null;
-    renderPanel();
-    setHint();
-  }
-
-  function goStep(i) {
-    hideIntro();
-    if (i < 0) return overview();
-    if (i >= ORDER.length) return enterFinale();
-    select(ORDER[i]);
-  }
-
-  function enterOpening() {
-    if (!opEls.box) return;
-    leaveRide();
-    if (S.finale) leaveFinale();
-    S.active = null;
-    S.level = 1;
-    S.hover = null;
-    S.globeTarget = null;
-    renderPanel();
-    setHint();
-    startOpening();
-  }
-
-  function step(dir) {
-    if (S.finale) {
-      if (dir < 0) goStep(ORDER.length - 1);
-      return;
-    }
-    const i = S.active ? ORDER.indexOf(S.active) : -1;
-    goStep(i + dir);
-  }
-
   function enterFinale() {
-    leaveRide();
     S.active = null;
     S.finale = true;
     S.finaleShown = false;
     renderPanel();
-    setHint();
   }
 
   function showFinale() {
@@ -2834,40 +2163,14 @@
 
   /* ---------- input ---------- */
 
-  const coarse = window.matchMedia("(hover: none)").matches;
-
   function onMove(e) {
     const r = canvas.getBoundingClientRect();
     S.mx = ((e.clientX - r.left) / r.width) * 2 - 1;
     S.my = ((e.clientY - r.top) / r.height) * 2 - 1;
-    if (coarse && e.pointerType === "mouse") return;
     S.px = e.clientX - r.left;
     S.py = e.clientY - r.top;
-    if (S.opening || S.intro || S.finale) return;
-    if (uniOn()) return S.uni.move(S.px, S.py);
-    const hit = hitTest(e.clientX - r.left, e.clientY - r.top);
-    if (!S.active) S.hover = hit;
-    canvas.style.cursor = hit ? "pointer" : "default";
-  }
-
-  function hitTest(x, y) {
-    if (S.assemble < 0.8) return null;
-    let best = null;
-    let bd = 1;
-    ORDER.forEach((id) => {
-      const p = S.proj[id];
-      if (!p || S.fx[id].a < 0.05) return;
-      const [hx, hy] = LAYOUT[id].hit;
-      const grow = id === "world" || id === "people" ? 1 + S.fx[id].open * 1.7 : 1;
-      const dx = (x - p.x) / (hx * p.s * grow);
-      const dy = (y - p.y) / (hy * p.s * grow);
-      const d = dx * dx + dy * dy;
-      if (d < bd) {
-        bd = d;
-        best = id;
-      }
-    });
-    return best;
+    if (uniOn()) S.uni.move(S.px, S.py);
+    else canvas.style.cursor = "default";
   }
 
   function onClick(e) {
@@ -2876,38 +2179,26 @@
     const y = e.clientY - r.top;
     if (S.opening) {
       if (!reduce) OP.ripples.push({ x, y, t: 0 });
-      return;
-    }
-    if (uniOn()) return S.uni.click(x, y);
-    const hit = hitTest(x, y);
-    if (S.intro) {
-      hideIntro();
-      if (hit) select(hit);
-      return;
-    }
-    if (S.finale) return;
-    if (hit) select(hit);
-    else if (S.active) overview();
+    } else if (uniOn()) S.uni.click(x, y);
   }
 
   function onWheel(e) {
     if (S.opening) return e.preventDefault();
-    const inPanel = e.target.closest(".wm-panel, .wm-sources, .wm-uni-copy");
-    if (inPanel && inPanel.scrollHeight > inPanel.clientHeight + 2) return;
+    if (e.target.closest(".wm-sources")) return;
     e.preventDefault();
     const now = performance.now();
-    // After the prologue hands over, ignore any scroll gesture already under way (including momentum) until it pauses.
-    if (now < OP.quietUntil) {
-      OP.quietUntil = Math.max(OP.quietUntil, now + 320);
+    // One gesture is one stop: ignore the rest of it, momentum included, until it pauses. The same goes for a gesture
+    // already under way when the prologue hands over.
+    if (now < S.quietUntil) {
+      S.quietUntil = Math.max(S.quietUntil, now + 320);
       S.wheelAcc = 0;
       return;
     }
     S.wheelAcc += e.deltaY;
-    if (now < S.wheelLock) return;
     if (Math.abs(S.wheelAcc) > 40) {
       step(S.wheelAcc > 0 ? 1 : -1);
       S.wheelAcc = 0;
-      S.wheelLock = now + 900;
+      S.quietUntil = now + 900;
     }
   }
 
@@ -2921,20 +2212,10 @@
       }
       return;
     }
-    if (uniOn() && els.sources.hidden && S.uni.key(e)) {
-      e.preventDefault();
-      return;
-    }
+    if (e.repeat) return;
     if (e.key === "Escape") {
       e.preventDefault();
       if (!els.sources.hidden) els.sources.hidden = true;
-      else if (S.finale) goStep(ORDER.length - 1);
-      else if (S.active === "technology" && S.uni && S.uniText && !reduce) {
-        S.uniText = false;
-        renderPanel();
-        setHint();
-      }
-      else if (S.active) overview();
       else close();
     } else if (["ArrowRight", "ArrowDown", "PageDown"].includes(e.key) && !e.target.closest("input, textarea")) {
       e.preventDefault();
@@ -2961,7 +2242,6 @@
   canvas.addEventListener("pointerleave", () => {
     S.px = -9999;
     S.py = -9999;
-    S.hover = null;
     S.mx = 0;
     S.my = 0;
   });
@@ -2981,7 +2261,7 @@
         S.touchY = null;
         return;
       }
-      if (S.touchY === null || e.target.closest(".wm-panel, .wm-uni-area")) return;
+      if (S.touchY === null || e.target.closest(".wm-sources, input")) return;
       const dy = S.touchY - (e.changedTouches[0]?.clientY ?? S.touchY);
       if (Math.abs(dy) > 50) step(dy > 0 ? 1 : -1);
       S.touchY = null;
@@ -2993,16 +2273,9 @@
     if (S.open) resize();
   });
   $(".wm-close").addEventListener("click", () => close());
-  $(".wm-begin").addEventListener("click", () => goStep(0));
-  $(".wm-free").addEventListener("click", () => {
-    hideIntro();
-    setHint();
-  });
-  $(".wm-replay").addEventListener("click", () => {
-    leaveFinale();
-    S.assemble = 0;
-    goStep(0);
-  });
+  els.back.addEventListener("click", () => step(-1));
+  els.next.addEventListener("click", () => step(1));
+  $(".wm-replay").addEventListener("click", begin);
   $(".wm-end-done").addEventListener("click", () => close());
   $(".wm-src-btn").addEventListener("click", () => (els.sources.hidden = !els.sources.hidden));
   els.sources.querySelector(".wm-sources-close").addEventListener("click", () => (els.sources.hidden = true));
@@ -3020,7 +2293,7 @@
     }
     if (S.data) {
       renderPanel();
-      S.uni?.setData(comp("technology"), S.data.company.divisions);
+      S.uni?.setData(comp("technology").universe);
     }
   }
   if (themeBtn) {
@@ -3034,48 +2307,35 @@
     const res = await fetch("/api/waters");
     if (!res.ok) throw new Error(`Waters story: ${res.status}`);
     S.data = await res.json();
-    buildLabels();
+    buildStops();
     buildFinale();
     makeUniverse();
-    S.uni?.setData(comp("technology"), S.data.company.divisions);
-    setHint();
+    S.uni?.setData(comp("technology").universe);
   }
 
   /* Every visitor starts from a clean state. Call after load() has resolved. */
+  function begin() {
+    leaveFinale();
+    S.uni?.leave();
+    Object.assign(S, { uniK: 0, active: null, at: -1, seen: -1, navLock: 0, area: -1, assemble: 0, closing: 0, last: 0 });
+    setBrandTheme(false);
+    syncGuide();
+    if (opEls.box) startOpening();
+    else goTo(0);
+    cancelAnimationFrame(S.raf);
+    S.raf = requestAnimationFrame(frame);
+  }
+
   function open(opts = {}) {
     if (S.open) return;
     S.opts = opts;
-    S.uni?.leave();
-    S.uniK = 0;
     root.hidden = false;
     document.body.classList.add("wm-lock");
     S.open = true;
-    setBrandTheme(false);
-    S.intro = true;
-    S.finale = false;
-    S.active = null;
-    S.hover = null;
-    S.assemble = 0;
-    S.closing = 0;
-    S.last = 0;
     leaveRide();
-    els.intro.classList.remove("is-gone");
-    leaveFinale();
-    renderPanel();
     resize();
-    root.classList.remove("is-opening");
-    S.opening = false;
-    if (opts.opening !== false && opEls.box) {
-      startOpening();
-      cancelAnimationFrame(S.raf);
-      S.raf = requestAnimationFrame(frame);
-    }
+    begin();
     requestAnimationFrame(() => root.classList.add("is-open"));
-    setHint();
-    if (S.opening) return;
-    cancelAnimationFrame(S.raf);
-    S.raf = requestAnimationFrame(frame);
-    $(".wm-begin").focus({ preventScroll: true });
   }
 
   function close() {
@@ -3083,9 +2343,8 @@
     S.open = false;
     cancelAnimationFrame(S.raf);
     leaveRide();
-    els.intro.classList.add("is-gone");
     S.opening = false;
-    root.classList.remove("is-open", "is-ride", "is-active", "is-finale", "is-opening");
+    root.classList.remove("is-open", "is-ride", "is-finale", "is-opening");
     document.body.classList.remove("wm-lock");
     els.sources.hidden = true;
     setTimeout(() => {

@@ -1,36 +1,30 @@
-/* Waters // Chapter 03 — the Technology landing screen.
-   Four large exploration panels, one per scientific area, each with its own live scene drawn
-   on the machine's canvas from WatersSim. Choosing a panel expands its scene to the full
-   screen and opens that area; Analytical Sciences leads into the existing LC/MS journeys,
-   the other areas show an in-progress shell until their experiences are built. The panels
-   and every control are DOM buttons, so the screen is keyboard and screen-reader operable;
-   a text version lives in the chapter panel. */
+/* Waters // Explore the science — the four divisions.
+   The overview shows one panel per division, each with a live scene drawn on the machine's canvas from
+   WatersSim. A division opens full screen and always has the same layout: name, tagline, step tabs, one
+   card, then its 3D films. The story engine decides which division and step is showing; panels and tabs
+   only ask it, and stay locked until their turn. */
 (function (global) {
   "use strict";
 
   const SIM = global.WatersSim;
 
   function create(kit) {
-    const { ctx, C, rgba, glow, dot, lerp, clamp, ease, TAU, reduce, S, esc, root } = kit;
+    const { ctx, C, rgba, glow, dot, lerp, clamp, TAU, reduce, S, esc, root } = kit;
     const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
     const MONO = '"IBM Plex Mono", ui-monospace, monospace';
-    const pad = (n) => String(n).padStart(2, "0");
 
     const U = {
       k: 0,
       t: 0,
       n: 0,
-      index: "03",
-      chapter: "",
       areas: [],
-      divisions: [],
-      legend: {},
+      note: "",
       open: -1,
       shown: -1,
       x: 0,
       from: null,
       hover: -1,
-      step: {},
+      step: 0,
       wake: [0, 0, 0, 0],
       lbl: true,
     };
@@ -42,44 +36,36 @@
     root.appendChild(box);
     let tiles = [];
 
-    function setData(tech, divisions) {
-      const u = tech?.universe;
-      U.areas = u ? u.areas : [];
+    function setData(u) {
+      U.areas = u.areas;
       U.n = U.areas.length;
-      U.divisions = divisions || [];
-      U.legend = u ? u.legend : {};
-      if (!u) return;
-      U.index = tech.index;
-      U.chapter = tech.label;
+      U.note = u.note;
       box.innerHTML = `
         <header class="wm-uni-head">
-          <p class="wm-uni-kick">${esc(tech.index)} · ${esc(tech.label)}</p>
           <h2>${esc(u.title)}</h2>
           <p>${esc(u.intro)}</p>
         </header>
         <div class="wm-uni-grid">${U.areas
-          .map((a, i) => {
-            const live = a.experience === "available";
-            return `<button type="button" class="wm-uni-tile" data-i="${i}" style="--c:${rgba(C[a.accent], 1)}">
-              <span class="wm-uni-idx">${pad(i + 1)}${live ? "" : ` <em>· In progress</em>`}</span>
+          .map(
+            (a, i) => `<button type="button" class="wm-uni-tile" data-i="${i}" style="--c:${rgba(C[a.accent], 1)}">
+              <span class="wm-uni-idx">${i + 1}</span>
               <strong>${esc(a.division)}</strong>
               <span class="wm-uni-sub">${esc(a.subtitle)}</span>
-              <span class="wm-uni-cta">Explore <i aria-hidden="true">→</i></span>
-            </button>`;
-          })
+              <span class="wm-uni-cta"></span>
+            </button>`
+          )
           .join("")}</div>
-        <p class="wm-uni-legend"><i></i>${esc(U.legend.short || U.legend.simulation)}</p>
-        <button type="button" class="wm-uni-text">Text version</button>
+        <p class="wm-uni-legend">${esc(u.note)}</p>
         <section class="wm-uni-area" hidden></section>`;
       tiles = [...box.querySelectorAll(".wm-uni-tile")];
       tiles.forEach((b, i) => {
-        b.addEventListener("mouseenter", () => (U.hover = i));
+        b.addEventListener("pointerenter", () => (U.hover = i));
         b.addEventListener("focus", () => (U.hover = i));
-        b.addEventListener("mouseleave", () => U.hover === i && (U.hover = -1));
+        b.addEventListener("pointerleave", () => U.hover === i && (U.hover = -1));
         b.addEventListener("blur", () => U.hover === i && (U.hover = -1));
-        b.addEventListener("click", () => openArea(i));
+        b.addEventListener("click", () => kit.onArea(i));
       });
-      box.querySelector(".wm-uni-text").addEventListener("click", () => kit.onText());
+      syncTiles();
       if (U.open >= 0) {
         box.classList.add("is-area");
         renderArea(U.open);
@@ -87,9 +73,16 @@
       }
     }
 
-    const area = (i) => U.areas[i];
-    const divisionOf = (a) => U.divisions.find((d) => d.name === a.division) || {};
+    function syncTiles() {
+      tiles.forEach((b, i) => {
+        const state = kit.areaState(i);
+        b.disabled = state === "locked";
+        b.dataset.state = state;
+        b.querySelector(".wm-uni-cta").textContent = { done: "Explored", open: "Start here", locked: "" }[state];
+      });
+    }
 
+    const area = (i) => U.areas[i];
     function relRect(el) {
       const r = el.getBoundingClientRect();
       const q = root.getBoundingClientRect();
@@ -98,126 +91,90 @@
 
     function renderArea(i) {
       const a = area(i);
-      const d = divisionOf(a);
-      const live = a.experience === "available";
       const sec = box.querySelector(".wm-uni-area");
       sec.style.setProperty("--c", rgba(C[a.accent], 1));
       sec.setAttribute("aria-label", a.division);
-      sec.classList.add("has-steps");
       sec.innerHTML = `
-        <nav class="wm-uni-crumb" aria-label="Technology areas">
-          <button type="button" class="wm-uni-back">← All four areas</button>
-          ${
-            a.steps && a.film
-              ? `<button type="button" class="wm-uni-film" title="${esc(a.film.what)}"><i aria-hidden="true"></i><strong>${esc(a.film.label)}</strong></button>`
-              : ""
-          }
-        </nav>
         <div class="wm-uni-copy">
+          <p class="wm-uni-count">Division ${i + 1} of ${U.n}</p>
           <h2 tabindex="-1">${esc(a.division)}</h2>
           <p class="wm-uni-tag">${esc(a.tagline)}</p>
-          ${a.steps || live ? "" : `<p>${esc(d.simple || a.teaser)}</p>`}
-          ${
-            a.steps
-              ? `<div class="wm-uni-steps" role="tablist" aria-label="${esc(a.division)} steps">${a.steps
-                   .map(
-                     (s, n) => `<button type="button" role="tab" class="wm-uni-stepbtn" data-s="${n}"><span>${n + 1}</span>${esc(s.title)}</button>`
-                   )
-                   .join("")}</div>
-                 <div class="wm-uni-step" role="tabpanel" aria-live="polite"></div>`
-              : live
-              ? `<p class="wm-uni-label">Choose a journey</p><div class="wm-uni-journeys">${a.journeys
-                  .map(
-                    (j, n) => `<button type="button" class="wm-uni-journey" data-j="${n}"><strong>${esc(j.label)}</strong><span>${esc(j.what)}</span><em aria-hidden="true">→</em></button>`
-                  )
-                  .join("")}</div>`
-              : `<p class="wm-uni-status"><i></i>Full interactive experience in progress</p>
-                 <p class="wm-uni-next"><span>Coming next</span>${esc(a.coming)}</p>
-                 ${a.note ? `<p class="wm-uni-note">${esc(a.note)}</p>` : ""}
-                 <button type="button" class="wm-uni-read">Read about ${esc(a.division)} as text</button>`
-          }
-        </div>
-        ${a.steps || live ? `<button type="button" class="wm-uni-read is-quiet wm-uni-textlink">Text version</button>` : ""}`;
-      sec.querySelectorAll("[data-j]").forEach((b) =>
-        b.addEventListener("click", () => {
-          const j = a.journeys[Number(b.dataset.j)];
-          kit.onJourney(j.track, j.kind);
-        })
-      );
-      sec.querySelectorAll(".wm-uni-read").forEach((b) => b.addEventListener("click", () => kit.onText()));
-      sec.querySelector(".wm-uni-film")?.addEventListener("click", () => kit.onJourney(a.film.track, a.film.kind));
-      sec.querySelector(".wm-uni-back").addEventListener("click", () => closeArea());
-      sec.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => setStep(Number(b.dataset.s))));
-      if (a.steps) setStep(U.step[i] || 0);
+          <div class="wm-uni-steps" role="tablist" aria-label="${esc(a.division)} steps">${a.steps
+            .map((s, n) => `<button type="button" role="tab" class="wm-uni-stepbtn" data-s="${n}"><span>${n + 1}</span>${esc(s.title)}</button>`)
+            .join("")}</div>
+          <div class="wm-uni-step" role="tabpanel" aria-live="polite"></div>
+          <div class="wm-uni-films"></div>
+        </div>`;
+      sec.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => kit.onStep(i, Number(b.dataset.s))));
+      setStep(U.step);
     }
 
     /* ---------- area experiences ---------- */
 
     const mods = {};
     function mod(a) {
-      if (!a || !a.steps || !global.WatersAreas?.[a.id]) return null;
+      if (!global.WatersAreas?.[a.id]) return null;
       if (!mods[a.id]) mods[a.id] = global.WatersAreas[a.id]({ ...kit, SIM, worlds: WORLDS });
       return mods[a.id];
     }
 
     function setStep(n) {
       const i = U.open;
-      const a = area(i);
-      const m = mod(a);
-      if (!a?.steps) return;
-      U.step[i] = n;
-      m?.setStage(n);
-      const sec = box.querySelector(".wm-uni-area");
-      sec.querySelectorAll("[data-s]").forEach((b) => {
-        const on = Number(b.dataset.s) === n;
-        b.classList.toggle("is-on", on);
-        b.setAttribute("aria-selected", String(on));
+      U.step = n;
+      mod(area(i))?.setStage(n);
+      box.querySelectorAll("[data-s]").forEach((b) => {
+        const k = Number(b.dataset.s);
+        b.classList.toggle("is-on", k === n);
+        b.classList.toggle("is-done", k !== n && kit.stepOpen(i, k));
+        b.setAttribute("aria-selected", String(k === n));
+        b.disabled = !kit.stepOpen(i, k);
       });
       renderStep();
     }
 
     function renderStep() {
-      const i = U.open;
-      const a = area(i);
+      const a = area(U.open);
       const m = mod(a);
-      const n = U.step[i] || 0;
-      const s = a.steps[n];
+      const s = a.steps[U.step];
       const el = box.querySelector(".wm-uni-step");
-      if (!el) return;
       el.innerHTML = `<h3>${esc(s.heading)}</h3><p>${esc(s.text)}</p>
-        ${m ? m.controls(n) : ""}
-        <div class="wm-uni-steprow">
-          <p class="wm-uni-try"><i aria-hidden="true"></i>${esc(s.try)}</p>
-          ${n < a.steps.length - 1 ? `<button type="button" class="wm-uni-nextstep">Next →</button>` : `<button type="button" class="wm-uni-nextstep" data-restart>Again ↺</button>`}
-        </div>`;
+        ${m ? m.controls(U.step) : ""}
+        <p class="wm-uni-try"><i aria-hidden="true"></i>${esc(s.try)}</p>`;
       m?.wire(el, renderStep);
-      el.querySelector(".wm-uni-nextstep").addEventListener("click", (e) => setStep(e.currentTarget.dataset.restart != null ? 0 : n + 1));
+      const films = s.films || a.films;
+      const row = box.querySelector(".wm-uni-films");
+      row.innerHTML = films
+        .map(
+          (f, n) => `<button type="button" class="wm-uni-film" data-f="${n}"><i aria-hidden="true"></i><span><strong>${esc(f.label)}</strong><small>${esc(f.what)}</small></span></button>`
+        )
+        .join("");
+      row.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => kit.onFilm(films[Number(b.dataset.f)].track)));
     }
 
     function expRect() {
       if (S.w < 700) return { x: 8, y: 62, w: S.w - 16, h: S.h * 0.43 - 62 };
       if (S.w <= 1100 && S.h > S.w) return { x: 24, y: 132, w: S.w - 48, h: S.h * 0.46 - 132 };
-      const x = S.w * 0.06 + Math.min(496, S.w * 0.4) + 28;
+      const copy = box.querySelector(".wm-uni-copy");
+      const x = copy ? relRect(copy).x + copy.offsetWidth + 28 : S.w * 0.46;
       const y = S.h < 680 ? 64 : 78;
-      return { x, y, w: S.w - x - 24, h: S.h - y - 40 };
+      return { x, y, w: S.w - x - 24, h: S.h - y - Math.max(92, S.h * 0.12) };
     }
 
     function openArea(i) {
-      if (U.open >= 0 || !tiles[i]) return;
       U.from = relRect(tiles[i]);
+      U.x = 0;
       U.open = i;
       U.shown = i;
       U.hover = -1;
-      renderArea(i);
       box.classList.add("is-area");
+      renderArea(i);
       const sec = box.querySelector(".wm-uni-area");
       sec.hidden = false;
-      setTimeout(() => sec.querySelector("h2")?.focus({ preventScroll: true }), reduce ? 0 : 420);
+      setTimeout(() => U.open === i && sec.querySelector("h2")?.focus({ preventScroll: true }), reduce ? 0 : 420);
     }
 
     function closeArea(instant) {
       if (U.open < 0) return;
-      const i = U.open;
       U.open = -1;
       if (instant) {
         U.x = 0;
@@ -225,7 +182,15 @@
       }
       box.classList.remove("is-area");
       box.querySelector(".wm-uni-area").hidden = true;
-      if (!instant) tiles[i]?.focus({ preventScroll: true });
+    }
+
+    // -1 is the overview.
+    function show(i, n) {
+      U.step = n;
+      if (i < 0) closeArea();
+      else if (i !== U.open) openArea(i);
+      else setStep(n);
+      syncTiles();
     }
 
     /* ---------- layout ---------- */
@@ -252,7 +217,7 @@
     function label(text, x, y, a, o = {}) {
       if (a <= 0.02 || !U.lbl) return;
       ctx.globalCompositeOperation = "source-over";
-      ctx.font = `500 ${o.size || 9}px ${MONO}`;
+      ctx.font = `500 ${o.size || 11}px ${MONO}`;
       ctx.textAlign = o.align || "left";
       ctx.textBaseline = "middle";
       ctx.fillStyle = rgba(o.col || C.ice, a);
@@ -753,15 +718,13 @@
     return {
       setData,
       draw,
-      get diving() {
-        return U.open >= 0;
-      },
+      show,
       leave() {
         closeArea(true);
         U.hover = -1;
       },
-      redive() {
-        box.querySelector(".wm-uni-area .wm-uni-journey, .wm-uni-area h2")?.focus({ preventScroll: true });
+      refocus() {
+        box.querySelector(".wm-uni-area h2")?.focus({ preventScroll: true });
       },
       move(x, y) {
         const m = U.open >= 0 ? mod(area(U.open)) : null;
@@ -771,16 +734,8 @@
         const m = U.open >= 0 ? mod(area(U.open)) : null;
         if (!m) return;
         const n = m.click(x, y);
-        if (n < 0) return;
-        if (n !== (U.step[U.open] || 0)) setStep(n);
-        else renderStep();
-      },
-      key(e) {
-        if (e.key === "Escape" && U.open >= 0) {
-          closeArea();
-          return true;
-        }
-        return false;
+        if (n === U.step) renderStep();
+        else if (n >= 0) kit.onStep(U.open, n);
       },
     };
   }

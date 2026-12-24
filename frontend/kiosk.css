@@ -82,31 +82,9 @@ body.kiosk {
 .kiosk .wm-sep-cap strong { font-size: 1.7rem; }
 .kiosk .wm-sep-cap span { font-size: 1.15rem; }
 .kiosk .wm-close { width: 3rem; height: 3rem; font-size: 1.6rem; }
-.kiosk .wm-src-btn, .kiosk .wm-rail-btn { min-height: 2.6rem; padding-inline: 0.95rem; }
-.kiosk .wm-top-actions { flex: none; }
-.kiosk .wm-rail { min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.kiosk .wm-rail-btn { flex: none; }
-@media (max-width: 1400px) { .kiosk .wm-brand { display: none; } }
-.kiosk .wm-nav-btn { min-height: 3rem; padding-inline: 1.3rem; font-size: 0.95rem; }
+.kiosk .wm-src-btn { min-height: 2.6rem; padding-inline: 0.95rem; }
+.kiosk .wm-top-actions { flex: none; margin-left: auto; }
 .kiosk .wm-cta { min-height: 3.2rem; padding-inline: 1.6rem; font-size: 1.05rem; }
 .kiosk .wm-sources ul { padding: 0; list-style: none; }
 .kiosk .wm-sources li { font-size: 0.85rem; line-height: 1.4; }
 .kiosk .wm-sources li span { display: block; }
-
-@media (min-width: 900px) {
-  .kiosk .wm-panel { width: 32vw; }
-  .kiosk .wm-panel[data-part="science"], .kiosk .wm-panel[data-part="impact"] { width: 39vw; }
-}
-
-.wm-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 1.1rem; }
-.wm-choice {
-  cursor: pointer; min-height: 4.2rem; padding: 0.8rem 1rem; text-align: left; border-radius: 14px; color: #fff;
-  border: 1px solid rgba(160, 190, 255, 0.24); background: rgba(255, 255, 255, 0.04); transition: border-color 0.25s, background 0.25s;
-}
-.wm .wm-choice { font-size: 1rem; font-weight: 600; line-height: 1.25; }
-.wm-choice.is-on { border-color: #ffc678; background: rgba(255, 198, 120, 0.12); }
-.wm-choice:focus-visible { outline: 2px solid #60d6ff; outline-offset: 2px; }
-.wm-choice-line { margin: 1.1rem 0 0; font-size: 1rem; line-height: 1.5; color: rgba(222, 230, 255, 0.86); }
-.wm.is-brand .wm-choice { color: var(--wm-brand-deep); border-color: rgba(0, 95, 150, 0.3); background: rgba(255, 255, 255, 0.5); }
-.wm.is-brand .wm-choice.is-on { border-color: var(--wm-brand); background: rgba(0, 119, 187, 0.12); }
-.wm.is-brand .wm-choice-line { color: var(--wm-brand-ink); }
