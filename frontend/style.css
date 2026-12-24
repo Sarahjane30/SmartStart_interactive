@@ -3782,7 +3782,7 @@ body.wm-lock { overflow: hidden; }
 .wm-open-line[data-beat="bio"] { --dv: #ff9f86; }
 .wm-open-line[data-beat="dx"] { --dv: #6fe8c4; }
 .wm-open-line[data-beat="mat"] { --dv: #ffc983; }
-.wm-open-line.is-top .ln { display: inline; padding: 0; margin: 0; color: rgba(220, 232, 255, 0.85); }
+.wm-open-line.is-top .ln { display: inline; padding: 0 0.12em 0 0; margin: 0; color: rgba(220, 232, 255, 0.85); }
 .wm-open-line.is-top .ln + .ln::before { content: " "; }
 .wm-open-div {
   display: block; width: fit-content; white-space: pre; margin-bottom: 0.1rem;
