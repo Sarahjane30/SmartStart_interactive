@@ -680,8 +680,9 @@
 
   /* ---------- prologue: a short film that plays by itself, then hands over to chapter 01 ---------- */
 
-  // Times are in seconds. Each beat is [fade in from, fully in, hold until, gone by].
+  // Times are in film seconds. Each beat is [fade in from, fully in, hold until, gone by].
   const FILM_END = 80;
+  const FILM_RATE = 1.25; // how fast the times below are played: 80 of them take 64 seconds
   const OPEN_BEATS = {
     drink: [-1, 0, 17, 18.2],
     within: [19.2, 20.2, 24.6, 25.6],
@@ -1244,7 +1245,7 @@
     // Hold the first frame until the character has loaded, but never leave a visitor waiting for her.
     const loading = !window.watersDrink3D || window.watersDrink3D.loading;
     if (loading && OP.p === 0 && OP.age < 6) return;
-    OP.p += dt;
+    OP.p += dt * FILM_RATE;
     OP.st = stageAt(OP.p);
     if (OP.p >= FILM_END) endOpening();
   }
