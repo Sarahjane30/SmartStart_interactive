@@ -1,6 +1,8 @@
-/* Waters — 3D films for Biosciences, Advanced Diagnostics and Materials Sciences.
-   Same engine and visual language as the LC-MS ride: scroll is the camera, drag orbits,
-   hover explains. Each film follows one sample through the real sequence of steps.
+/* Waters — 3D films for Biosciences, Advanced Diagnostics and Materials Sciences, on the engine in
+   waters-ride.js. Each "ride" follows one sample through the real sequence of steps. The two "self" films
+   retell the Biosciences and Diagnostics rides with the visitor as the cell or the microbe: they pick who
+   they are, and SELF tells the shared scenes to follow them. Materials has no "self" film, because its
+   sample never travels: it sits in one place while it is heated or twisted.
    Every instrument here is a generic illustration, never a specific product. */
 (function (global) {
   "use strict";
@@ -8,13 +10,14 @@
   const RIDE = global.WatersRide;
   if (!RIDE || !RIDE.kit) return;
   const kit = RIDE.kit;
-  const { S, R, G, win, sm, bell, easeIO, K, track, type, whisper, hot, linkRow, bgVoid, bgBlack, stars, flash, setCam } = kit;
+  const { S, R, G, win, sm, bell, easeIO, K, track, type, whisper, hot, bgVoid, bgBlack, stars, flash, setCam } = kit;
   const { TAU, v, add, sub, mul, mix3, lerp, clamp, rgba, norm, cross, CYAN, VIOLET, MINT } = G;
   const WHITE = [255, 255, 255];
   const ICE = [200, 225, 255];
   const STEEL = [160, 174, 200];
   const BLUE = [112, 150, 255];
   const MAGENTA = [255, 96, 196];
+  const AMBER = [255, 198, 120];
   const cx = () => kit.ctx;
   const FONT = "'Instrument Sans', system-ui, sans-serif";
 
@@ -26,6 +29,49 @@
     const th = i * 2.399963;
     return v(Math.cos(th) * r, y, Math.sin(th) * r);
   };
+
+  /* ---------- become the sample ---------- */
+
+  let SELF = null; // { pick, at } while the visitor is the sample
+  const PICK_PAUSE = 1.1;
+
+  function pickSelf(i) {
+    SELF.pick = i;
+    SELF.at = S.time;
+  }
+
+  // The first chapter of a "self" film. Choosing moves on by itself.
+  function chooser(title, options, draw) {
+    return (t) => {
+      const n = options.length;
+      const gap = Math.min(2.1, 4.6 / n);
+      const spots = options.map((o, i) => v((i - (n - 1) / 2) * gap, -0.08, 0));
+      const a = sm(win(t, 0.02, 0.2));
+      backdrop();
+      const on = options.map((o, i) => (SELF.pick == null ? 0.5 : SELF.pick === i ? 1 : 0));
+      scene({ pos: v(0, 0.35, 5.6), target: v(0, -0.12, 0), fov: 40 * (Math.PI / 180) }, () => spots.forEach((p, i) => draw(i, p, on[i])), false);
+      const size = clamp(Math.min(S.w * 0.05, S.h * 0.09), 34, 68);
+      type(title, S.w / 2, S.h * 0.17, { size, weight: 800, alpha: a });
+      options.forEach((o, i) => {
+        const p = R.project(spots[i]);
+        const q = R.project(add(spots[i], v(0, -0.72, 0)));
+        const k = a * (0.45 + 0.55 * (SELF.pick == null ? 1 : on[i]));
+        const fs = clamp(S.h * 0.034, 20, 30);
+        type(o.name, q.x, q.y, { size: fs, weight: 700, alpha: k });
+        type(o.line, q.x, q.y + fs * 1.25, { size: Math.round(fs * 0.66), weight: 400, alpha: k * 0.8 });
+        const half = Math.min((gap * p.s) / 2, 220);
+        const top = p.y - 0.75 * p.s;
+        const over = t > 0.08 && hot(p.x - half, top, half * 2, q.y + fs * 2 - top, () => pickSelf(i));
+        if (over || SELF.pick === i) glow(p.x, p.y, 0.95 * p.s, o.col, (SELF.pick === i ? 0.4 : 0.22) * a);
+      });
+      if (SELF.pick != null && SELF.at != null && S.time > SELF.at + PICK_PAUSE) {
+        SELF.at = null;
+        kit.nav(1);
+      }
+    };
+  }
+
+  const you = (p3, a, o = {}) => tag3(p3, "YOU", a, { color: WHITE, dy: -38, dx: 30, ...o });
 
   /* ---------- shared drawing ---------- */
 
@@ -44,8 +90,11 @@
     c.restore();
   }
 
+  // Scenes sit a little above centre, clear of the headline underneath.
+  const LIFT = 0.07;
   function scene(cam, build, orbit = true) {
-    setCam(cam, orbit);
+    const drop = v(0, LIFT * 2 * Math.tan(cam.fov / 2) * G.len(sub(cam.pos, cam.target)), 0);
+    setCam({ ...cam, pos: sub(cam.pos, drop), target: sub(cam.target, drop) }, orbit);
     build();
     const c = cx();
     c.globalCompositeOperation = "source-over";
@@ -70,9 +119,9 @@
     c.restore();
     const room = S.w - x - Math.max(90, S.w * 0.08);
     if (tw > room) size = Math.max(18, (size * room) / tw);
-    const y = S.h - Math.max(96, S.h * 0.15);
+    const y = S.h - Math.max(124, S.h * 0.175);
     type(text, x, y, { size, weight: 800, align: "left", alpha: a, blur: (1 - a) * 6, track: 0.004 });
-    if (line) whisper(line, x + 2, y + size * 0.82, a * 0.6, { track: 0.14, size: 11 });
+    if (line) whisper(line, x + 2, y + size * 0.82, a * 0.75, { track: 0.06, size: clamp(S.h * 0.021, 15, 20) });
   }
 
   // A world-space label with a short leader line; returns the projected anchor.
@@ -167,24 +216,6 @@
     if (k > 0.005) bgBlack(k);
   }
 
-  function endCard(t, done, back) {
-    const a = sm(win(t, 0.84, 0.95));
-    if (a <= 0.01) return;
-    const c = cx();
-    c.fillStyle = `rgba(0,0,0,${0.86 * a})`;
-    c.fillRect(0, 0, S.w, S.h);
-    const size = Math.min(S.w * 0.048, S.h * 0.08, 54);
-    type(done, S.w / 2, S.h * 0.44, { size, weight: 800, alpha: a, blur: (1 - a) * 6 });
-    linkRow(
-      [
-        ["↺  WATCH AGAIN", () => kit.autopilot(0, 4, true)],
-        [back, () => kit.close()],
-      ],
-      S.h * 0.6,
-      a
-    );
-  }
-
   // A Y-shaped antibody: the two arms grip the marker, the stem carries the fluorescent tag.
   function antibody(at, n, col, a, lit) {
     let side = cross(n, v(0, 1, 0));
@@ -210,6 +241,11 @@
     { col: VIOLET, c: v(1.45, 0.55, 1.35), s: 0.16, share: 0.42, name: "CELL TYPE A" },
     { col: CYAN, c: v(0.55, 1.25, 0.5), s: 0.15, share: 0.35, name: "CELL TYPE B" },
     { col: [150, 170, 210], c: v(0.5, 0.35, 0.12), s: 0.14, share: 0.23, name: "UNTAGGED" },
+  ];
+  const CELLS = [
+    { name: "Helper T cell", line: "Directs the immune response", col: VIOLET, group: "THE HELPER T CELLS" },
+    { name: "Killer T cell", line: "Destroys infected cells", col: CYAN, group: "THE KILLER T CELLS" },
+    { name: "B cell", line: "Makes antibodies", col: [150, 170, 210], group: "THE B CELLS" },
   ];
   const TUBE_CELLS = Array.from({ length: 70 }, () => ({
     p: v((rnd() - 0.5) * 0.72, -1.05 + rnd() * 1.45, (rnd() - 0.5) * 0.72),
@@ -290,12 +326,48 @@
       });
     });
     const tagA = sm(win(t, 0.55, 0.65));
-    tag3(add(cells[0].c, v(-0.4, 0.42, 0)), "MARKER 1  ·  GLOWS VIOLET", tagA * bell(t, 0.5, 0.96, 0.05), { dx: -40, color: VIOLET });
-    tag3(add(cells[1].c, v(0.42, 0.42, 0)), "MARKER 2  ·  GLOWS CYAN", tagA * bell(t, 0.5, 0.96, 0.05), { color: CYAN });
-    tag3(add(cells[2].c, v(0.3, -0.2, 0)), "NO MARKER  ·  STAYS DARK", sm(win(t, 0.62, 0.72)) * bell(t, 0.5, 0.96, 0.05), { dy: 26 });
+    tag3(add(cells[0].c, v(-0.4, 0.42, 0)), "GLOWS VIOLET", tagA * bell(t, 0.5, 0.96, 0.05), { dx: -40, color: VIOLET });
+    tag3(add(cells[1].c, v(0.42, 0.42, 0)), "GLOWS CYAN", tagA * bell(t, 0.5, 0.96, 0.05), { color: CYAN });
+    tag3(add(cells[2].c, v(0.3, -0.2, 0)), "STAYS DARK", sm(win(t, 0.62, 0.72)) * bell(t, 0.5, 0.96, 0.05), { dy: 26 });
     near(cells[0].c, 0.6, "Antibodies bind one specific surface marker. Each carries a fluorescent tag.");
     near(cells[1].c, 0.6, "A different marker, a different antibody, a different colour.");
     headline("TAG EACH CELL TYPE WITH LIGHT.", "ANTIBODIES FIND ONE MARKER EACH AND CARRY A FLUORESCENT TAG", bell(t, 0.04, 0.95, 0.06));
+  }
+
+  function drawSelfCell(i, at, k, r = 0.5) {
+    const col = CELLS[i].col;
+    G.drawSphere(R, at, r, W_mix(ICE, col, 0.25 + k * 0.35), { alpha: 0.35 + k * 0.6, glass: true, glow: k * 0.35 });
+    G.drawSphere(R, add(at, v(0.07, 0.04, 0.1)), r * 0.42, W_mix([150, 160, 210], col, 0.4), { alpha: 0.35 + k * 0.5 });
+  }
+
+  function selfTagged(t) {
+    backdrop();
+    const i = SELF.pick;
+    const fits = i < 2;
+    const ang = lerp(-0.4, 0.35, easeIO(t));
+    let lit = 0;
+    const at = v(0, 0, 0);
+    scene({ pos: v(Math.sin(ang) * 3.3, 0.5, Math.cos(ang) * 3.3), target: v(0, 0, 0), fov: 42 * (Math.PI / 180) }, () => {
+      MARK_A.forEach((m, j) => {
+        const u = easeIO(clamp((t - 0.1 - j * 0.02) / 0.4, 0, 1));
+        const from = add(at, mul(norm(add(m, v(Math.sin(j * 3.1) * 0.6, 0.4, Math.cos(j * 1.7) * 0.6))), 2.6));
+        const surface = add(at, mul(m, 0.62));
+        if (fits) {
+          G.drawSphere(R, surface, 0.04, W_mix(ICE, CELLS[i].col, 0.25), { alpha: 0.95 });
+          if (u <= 0) return;
+          antibody(mix3(from, add(at, mul(m, 0.655)), u), m, CELLS[i].col, Math.min(1, u * 3), u >= 1 ? 1 : 0);
+          if (u >= 1) lit += 1 / MARK_A.length;
+          return;
+        }
+        // Nothing to grip: each antibody comes close, then drifts away again.
+        const near01 = Math.sin(clamp((t - 0.08 - j * 0.02) / 0.6, 0, 1) * Math.PI);
+        if (near01 > 0.02) antibody(mix3(from, add(at, mul(m, 0.95)), near01), m, j % 2 ? CYAN : VIOLET, near01, 0.4);
+      });
+      drawSelfCell(i, at, fits ? 0.3 + lit * 0.7 : 0.3, 0.62);
+    });
+    you(add(at, v(0.36, 0.5, 0)), bell(t, 0.05, 0.95, 0.06), { color: CELLS[i].col });
+    if (fits) headline("AN ANTIBODY FITS. NOW YOU GLOW.", `IT RECOGNISES ${i ? "CD8" : "CD4"}, A MARKER ${CELLS[i].group.slice(4)} CARRY ON THEIR SURFACE`, bell(t, 0.04, 0.95, 0.06));
+    else headline("NO ANTIBODY FITS. YOU STAY DARK.", "B CELLS DON'T CARRY CD4 OR CD8, THE TWO MARKERS THIS TEST LOOKS FOR", bell(t, 0.04, 0.95, 0.06));
   }
 
   const funnelR = (y) => (y > 1.3 ? 0.62 : y > 0.35 ? lerp(0.07, 0.62, sm((y - 0.35) / 0.95)) : 0.07);
@@ -310,6 +382,12 @@
       ],
       easeIO(t)
     );
+    const mine = v(0, lerp(1.95, -0.75, easeIO(clamp(t / 0.86, 0, 1))), 0);
+    if (SELF) {
+      const k = sm(win(t, 0.1, 0.6));
+      cam.pos = add(mine, mix3(v(1.5, 1.3, 2.3), v(0.5, 0.35, 1.25), k));
+      cam.target = add(mine, v(0, -0.12, 0));
+    }
     scene(cam, () => {
       for (let i = 0; i < 10; i += 1) {
         const y0 = 2.1 - i * 0.18;
@@ -320,12 +398,14 @@
       FILE_CELLS.forEach((c) => {
         const s = (S.flow * 0.11 + c.o) % 1;
         const y = lerp(2.05, -2.15, s);
+        if (SELF && Math.abs(y - mine.y) < 0.13) return;
         const rr = funnelR(y) * 0.8 * c.r;
         const p = v(Math.cos(c.th + s * 3) * rr, y, Math.sin(c.th + s * 3) * rr);
         const col = [VIOLET, CYAN, [150, 170, 210]][c.k];
         G.drawSphere(R, p, 0.05, W_mix(ICE, col, 0.4), { alpha: 0.95, glass: true, glow: 0.3 });
         G.drawSphere(R, p, 0.02, col, { alpha: 0.9 });
       });
+      if (SELF) drawSelfCell(SELF.pick, mine, 1, 0.062);
     });
     const c = cx();
     c.save();
@@ -348,18 +428,24 @@
     }
     c.restore();
     tag3(v(0.62, 1.8, 0), "SHEATH FLUID", bell(t, 0.08, 0.6, 0.06), { color: BLUE });
-    tag3(v(0.1, -0.6, 0), "ONE CELL WIDE", bell(t, 0.45, 0.95, 0.06));
+    if (!SELF) tag3(v(0.1, -0.6, 0), "ONE CELL WIDE", bell(t, 0.45, 0.95, 0.06));
     near(v(0, 1.2, 0), 0.7, "Faster-flowing sheath fluid narrows the sample stream, a principle called hydrodynamic focusing.");
-    headline("SQUEEZED INTO A STREAM ONE CELL WIDE.", "SHEATH FLUID NARROWS THE SAMPLE SO CELLS PASS ONE AT A TIME", bell(t, 0.04, 0.95, 0.06));
+    if (SELF) {
+      you(mine, bell(t, 0.05, 0.95, 0.06), { color: CELLS[SELF.pick].col, dx: 110 });
+      headline("THE STREAM NARROWS. YOU'RE IN LINE.", "FASTER FLUID AROUND YOU SQUEEZES EVERYONE INTO SINGLE FILE", bell(t, 0.04, 0.95, 0.06));
+    } else headline("SQUEEZED INTO A STREAM ONE CELL WIDE.", "SHEATH FLUID NARROWS THE SAMPLE SO CELLS PASS ONE AT A TIME", bell(t, 0.04, 0.95, 0.06));
   }
 
   const LASER_GAP = 0.62;
+  const MY_CROSSING = 1.6 / 0.55; // when slot 0 reaches the beam
   const cellY = (i, f) => 1.6 - ((f * 0.55 + i * LASER_GAP) % (LASER_GAP * 6));
+  // Which kind of cell is in slot i of the stream; the visitor always takes slot 0.
+  const kindOf = (i) => (SELF && i % 6 === 0 ? SELF.pick : i % 3);
   const pulseOf = (f, kind) => {
     let s = 0;
     for (let i = 0; i < 6; i += 1) {
       const y = cellY(i, f);
-      const amp = kind === 0 ? [0.8, 0.55, 0.65][i % 3] : kind === 1 ? [0.45, 0.85, 0.35][i % 3] : [0.95, 0.15, 0.05][i % 3];
+      const amp = kind === 0 ? [0.8, 0.55, 0.65][kindOf(i)] : kind === 1 ? [0.45, 0.85, 0.35][kindOf(i)] : [0.95, SELF ? 0.9 : 0.15, 0.05][kindOf(i)];
       s += amp * Math.exp(-(y * y) / 0.004);
     }
     return s;
@@ -375,6 +461,13 @@
       ],
       easeIO(t)
     );
+    // The visitor's own crossing is paced by the chapter and slows down inside the beam.
+    const flow = SELF ? (t < 0.3 ? (t / 0.3) * 2.5 : t < 0.7 ? 2.5 + ((t - 0.3) / 0.4) * 0.8 : 3.3 + ((t - 0.7) / 0.18) * 0.9) : S.flow;
+    const mine = v(0, cellY(0, flow), 0);
+    if (SELF) {
+      cam.pos = v(1.3, 0.7 + mine.y * 0.3, lerp(3.4, 2.5, sm(win(t, 0, 0.4))));
+      cam.target = v(0.25, mine.y * 0.35, 0);
+    }
     let hit = 0;
     let hitK = 0;
     scene(cam, () => {
@@ -383,13 +476,13 @@
       G.drawBox(R, null, v(2.05, 0, 0), v(0.08, 0.26, 0.26), { color: [60, 72, 110], radius: 4 });
       G.drawBox(R, null, v(0, 0, -1.75), v(0.26, 0.26, 0.08), { color: [60, 72, 110], radius: 4 });
       for (let i = 0; i < 6; i += 1) {
-        const y = cellY(i, S.flow);
+        const y = cellY(i, flow);
         const h = Math.exp(-(y * y) / 0.006);
         if (h > hit) {
           hit = h;
-          hitK = i % 3;
+          hitK = kindOf(i);
         }
-        const col = [VIOLET, CYAN, [150, 170, 210]][i % 3];
+        const col = [VIOLET, CYAN, [150, 170, 210]][kindOf(i)];
         G.drawSphere(R, v(0, y, 0), 0.055, W_mix(ICE, col, 0.4), { alpha: 0.95, glass: true, glow: 0.2 + h * 2 });
         G.drawSphere(R, v(0, y, 0), 0.022, col, { alpha: 0.95 });
       }
@@ -446,19 +539,32 @@
       ];
       const ch = box.h / 3;
       rows.forEach(([name, col, k], i) => {
-        plotPanel({ x: box.x, y: box.y + i * (ch + 6), w: box.w, h: ch }, (u) => pulseOf(S.flow - (1 - u) * 2.6, k) * 0.9, 1, pa, { color: col, y: name });
+        const L = plotPanel({ x: box.x, y: box.y + i * (ch + 6), w: box.w, h: ch }, (u) => pulseOf(flow - (1 - u) * 2.6, k) * 0.9, 1, pa, { color: col, y: name });
+        const u = 1 - (flow - MY_CROSSING) / 2.6;
+        if (SELF && u < 0.97 && !i) whisper("YOU", L.px + u * L.pw, box.y - 12, pa, { align: "center", color: WHITE, weight: 700, track: 0.1 });
       });
     }
-    headline("EVERY CROSSING IS MEASURED.", "ONE PULSE PER CELL ON EVERY DETECTOR, THOUSANDS OF CELLS A SECOND", bell(t, 0.04, 0.95, 0.06));
+    if (SELF) {
+      const i = SELF.pick;
+      const past = sm(win(t, 0.5, 0.58));
+      you(mine, bell(t, 0.04, 0.95, 0.06), { color: CELLS[i].col, dx: 60 });
+      const after = ["YOU GLOW VIOLET. IT KNOWS WHAT YOU ARE.", "YOU GLOW CYAN. IT KNOWS WHAT YOU ARE.", "YOU SCATTER LIGHT, BUT YOU DON'T GLOW."][i];
+      headline("YOUR TURN IN THE LASER.", "DETECTORS WAIT ON EVERY SIDE", bell(t, 0.04, 0.95, 0.06) * (1 - past));
+      headline(after, "YOUR SIZE, YOUR COMPLEXITY AND YOUR COLOUR, READ IN MILLIONTHS OF A SECOND", bell(t, 0.04, 0.95, 0.06) * past);
+    } else headline("EVERY CROSSING IS MEASURED.", "ONE PULSE PER CELL ON EVERY DETECTOR, THOUSANDS OF CELLS A SECOND", bell(t, 0.04, 0.95, 0.06));
   }
 
   function bioDots(t) {
     backdrop(0.1);
-    const ang = lerp(0.55, 1.6, easeIO(t)) + S.time * 0.02;
+    const ang = SELF ? lerp(0.1, 0.42, easeIO(t)) : lerp(0.55, 1.6, easeIO(t)) + S.time * 0.02;
     const tgt = v(0.85, 0.75, 0.75);
-    const dist = lerp(5.2, 4.2, easeIO(t));
-    const cam = { pos: v(tgt.x + Math.sin(ang) * dist, tgt.y + 1.4, tgt.z + Math.cos(ang) * dist), target: tgt, fov: 40 * (Math.PI / 180) };
+    const dist = SELF ? 5.2 : lerp(5.2, 4.2, easeIO(t));
+    const cam = { pos: v(tgt.x + Math.sin(ang) * dist, tgt.y + (SELF ? 0.7 : 1.4), tgt.z + Math.cos(ang) * dist), target: tgt, fov: 40 * (Math.PI / 180) };
     const shown = [0, 0, 0];
+    // With the visitor's three cell types the axes are the two markers and size, and all three are a similar size.
+    const place = (p, g) => (SELF ? v(p.x, p.y, p.z - POP[g].c.z + 0.75) : p);
+    const landed = easeIO(clamp((t - 0.42) / 0.16, 0, 1));
+    const mine = SELF ? place(add(POP[SELF.pick].c, v(0.05, 0.06, 0.04)), SELF.pick) : null;
     scene(cam, () => {
       const axis = [
         [v(0, 0, 0), v(2.1, 0, 0)],
@@ -471,18 +577,20 @@
         const u = easeIO(clamp((t * 1.35 - d.d * 0.9) / 0.18, 0, 1));
         if (u <= 0) return;
         shown[d.g] += 1;
-        const p = mix3(src, d.p, u);
+        const p = mix3(src, place(d.p, d.g), u);
         G.drawSphere(R, p, 0.026, POP[d.g].col, { alpha: Math.min(1, u * 2), glow: 0.5 });
       });
+      if (SELF && landed > 0) G.drawSphere(R, mix3(src, mine, landed), 0.07, WHITE, { alpha: 1, glow: 1.4 });
     });
     const la = bell(t, 0.04, 0.84, 0.05);
-    tag3(v(2.1, 0, 0), "SIZE", la * 0.8, { dy: 18, dx: 20 });
-    tag3(v(0, 2.1, 0), "COMPLEXITY", la * 0.8, { dy: -16, dx: 20 });
-    tag3(v(0, 0, 2.1), "MARKER 1", la * 0.8, { dy: 18, dx: -26 });
+    tag3(v(2.1, 0, 0), SELF ? "CD4 SIGNAL" : "SIZE", la * 0.8, { dy: 18, dx: 20 });
+    tag3(v(0, 2.1, 0), SELF ? "CD8 SIGNAL" : "COMPLEXITY", la * 0.8, { dy: -16, dx: 20 });
+    tag3(v(0, 0, 2.1), SELF ? "SIZE" : "MARKER 1", la * 0.8, { dy: 18, dx: -26 });
     const total = shown[0] + shown[1] + shown[2];
     const ga = sm(win(t, 0.55, 0.66)) * bell(t, 0.5, 0.84, 0.04);
     POP.forEach((P, g) => {
-      const p = R.project(P.c);
+      const at = place(P.c, g);
+      const p = R.project(at);
       if (!p.vis || ga <= 0.01) return;
       const c = cx();
       c.save();
@@ -493,13 +601,23 @@
       c.stroke();
       c.restore();
       const pct = total ? Math.round((shown[g] / total) * 100) : 0;
-      tag3(add(P.c, v(P.s * 2, P.s * 2, 0)), `${P.name}  ·  ${pct}%`, ga, { color: P.col });
-      near(P.c, P.s * 2.6, "A gate: drawing a boundary around a cluster counts that population.");
+      const low = g === 2; // sits behind the violet cluster, so its label goes to the other side
+      tag3(add(at, v(low ? -P.s * 2 : P.s * 2, P.s * 2 * (low ? -0.4 : 1), 0)), `${SELF ? CELLS[g].name.toUpperCase() + "S" : P.name}  ·  ${pct}%`, ga, { color: P.col, dx: low ? -40 : 34, dy: low ? 14 : -30 });
+      near(at, P.s * 2.6, "A gate: drawing a boundary around a cluster counts that population.");
     });
     const n = Math.round(25000 * clamp(t / 0.8, 0, 1));
     whisper(`${n.toLocaleString("en-GB")} CELLS`, S.w - Math.max(56, S.w * 0.06), S.h * 0.18, la * 0.8, { align: "right", color: CYAN, weight: 600 });
-    headline("THOUSANDS OF CELLS. CLEAR POPULATIONS.", "EVERY CELL IS ONE DOT; CELLS WITH THE SAME MARKERS CLUSTER TOGETHER", bell(t, 0.04, 0.84, 0.06));
-    endCard(t, "THAT WAS FLOW CYTOMETRY.", "BACK TO BIOSCIENCES");
+    if (SELF) {
+      const ya = sm(win(t, 0.56, 0.64)) * la;
+      const p = you(mine, ya, { dx: -90, dy: -50 });
+      const c = cx();
+      c.strokeStyle = rgba(WHITE, ya);
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(p.x, p.y, 0.13 * p.s, 0, TAU);
+      c.stroke();
+      headline("THAT DOT IS YOU.", `YOU LANDED WITH ${CELLS[SELF.pick].group}, ONE CELL AMONG THOUSANDS`, sm(win(t, 0.5, 0.6)) * bell(t, 0.04, 0.84, 0.06));
+    } else headline("THOUSANDS OF CELLS. CLEAR POPULATIONS.", "EVERY CELL IS ONE DOT; CELLS WITH THE SAME MARKERS CLUSTER TOGETHER", bell(t, 0.04, 0.84, 0.06));
   }
 
   /* =====================================================================
@@ -507,6 +625,17 @@
      ===================================================================== */
 
   const DX_NAMES = ["THE BOTTLE", "GROWTH", "POSITIVE", "THE FINGERPRINT", "THE RIGHT ANTIBIOTIC"];
+  const STRAINS = [
+    { name: "Ordinary strain", line: "Antibiotics can stop you", col: MINT },
+    { name: "Resistant strain", line: "You carry a gene that protects you", col: AMBER },
+  ];
+  const bugCol = () => (SELF ? STRAINS[SELF.pick].col : MINT);
+  const resistant = () => !!SELF && SELF.pick === 1;
+  function rod(at, ax, r, col, o = {}) {
+    G.drawCylinder(R, sub(at, ax), add(at, ax), r, { color: col, segments: 14, caps: false, emissive: [col, o.lit ?? 0.25], alpha: o.alpha ?? 1 });
+    G.drawSphere(R, sub(at, ax), r, col, { alpha: o.alpha ?? 1 });
+    G.drawSphere(R, add(at, ax), r, col, { alpha: o.alpha ?? 1 });
+  }
   const BUGS = Array.from({ length: 64 }, () => ({ dir: norm(v(rnd() - 0.5, (rnd() - 0.5) * 0.6, rnd() - 0.5)), ax: norm(v(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5)), ph: rnd() * TAU }));
   const BUBBLES = Array.from({ length: 40 }, () => ({ x: (rnd() - 0.5) * 0.8, z: (rnd() - 0.5) * 0.8, o: rnd(), r: 0.015 + rnd() * 0.025 }));
   const growth = (u) => {
@@ -552,7 +681,7 @@
       G.drawShadow(R, v(0, 0, 0), 1, 1, 0.45);
     });
     tag3(v(0.5, -0.2, 0), "NUTRIENT BROTH", bell(t, 0.08, 0.55, 0.06), { color: [120, 200, 220] });
-    tag3(v(0.35, -0.98, 0.2), "SENSOR", bell(t, 0.5, 0.95, 0.06), { color: MINT, dy: 24 });
+    tag3(v(0.35, -0.98, 0.2), "SENSOR", bell(t, 0.5, 0.95, 0.06), { color: MINT, dx: 90, dy: -24 });
     near(v(0, -0.98, 0), 0.4, "A sensor at the base of the bottle reacts to the gas that growing microbes release.");
     near(v(0, -0.3, 0), 0.6, "Broth feeds any microbes in the patient's blood so they grow to detectable numbers.");
     headline("A PATIENT'S SAMPLE GOES INTO A CULTURE BOTTLE.", "ADVANCED DIAGNOSTICS  ·  MICROBIOLOGY", bell(t, 0.04, 0.95, 0.06));
@@ -590,9 +719,7 @@
       tree.live.forEach((b) => {
         const p = add(b.p, v(Math.sin(S.clock * 0.6 + b.B.ph) * 0.01, Math.cos(S.clock * 0.5 + b.B.ph) * 0.01, 0));
         const ax = mul(b.B.ax, 0.055);
-        G.drawCylinder(R, sub(p, ax), add(p, ax), 0.028, { color: MINT, segments: 12, caps: false, emissive: [MINT, 0.25] });
-        G.drawSphere(R, sub(p, ax), 0.028, MINT, { alpha: 1 });
-        G.drawSphere(R, add(p, ax), 0.028, MINT, { alpha: 1 });
+        rod(p, ax, 0.028, bugCol());
       });
       for (let i = 0; i < 26; i += 1) {
         const q = v(Math.sin(i * 7.1) * 1.6, ((i * 0.37 + S.clock * 0.02) % 1) * 2.4 - 1.2, Math.cos(i * 3.3) * 1.6);
@@ -601,10 +728,13 @@
     });
     const hours = Math.round(lerp(0, 18, t));
     whisper(`INCUBATING  ·  ${String(hours).padStart(2, "0")} H`, S.w - Math.max(56, S.w * 0.06), S.h * 0.18, bell(t, 0.04, 0.95, 0.05) * 0.8, { align: "right", color: MINT, weight: 600 });
-    whisper(`${tree.live.length} BACTERIA IN VIEW`, S.w - Math.max(56, S.w * 0.06), S.h * 0.18 + 20, bell(t, 0.04, 0.95, 0.05) * 0.55, { align: "right" });
+    whisper(SELF ? `${tree.live.length} ${tree.live.length > 1 ? "COPIES OF YOU" : "OF YOU"}` : `${tree.live.length} BACTERIA IN VIEW`, S.w - Math.max(56, S.w * 0.06), S.h * 0.18 + 20, bell(t, 0.04, 0.95, 0.05) * 0.55, { align: "right" });
     const first = tree.live[0];
     if (first) near(first.p, 0.3, "Bacteria divide in two. Every division doubles them, so a few become millions within hours.");
-    headline("IF MICROBES ARE THERE, THEY MULTIPLY.", "EACH ONE DIVIDES IN TWO, AGAIN AND AGAIN", bell(t, 0.04, 0.95, 0.06));
+    if (SELF) {
+      if (first) you(first.p, bell(t, 0.03, 0.4, 0.05), { color: bugCol() });
+      headline("YOU DIVIDE. AND DIVIDE AGAIN.", "WARM BROTH, PLENTY OF FOOD: A FEW HOURS TURN ONE OF YOU INTO MILLIONS", bell(t, 0.04, 0.95, 0.06));
+    } else headline("IF MICROBES ARE THERE, THEY MULTIPLY.", "EACH ONE DIVIDES IN TWO, AGAIN AND AGAIN", bell(t, 0.04, 0.95, 0.06));
   }
 
   function dxPositive(t) {
@@ -639,7 +769,8 @@
     }
     flash(bell(t, pos, pos + 0.08, 0.03) * 0.4, [200, 255, 235]);
     near(v(0, -0.98, 0), 0.4, "Growing microbes release CO₂. The sensor changes, and the instrument reads it around the clock.");
-    headline("THE BOTTLE FLAGS POSITIVE.", "THE SIGNAL CROSSES A THRESHOLD, SO THE LAB KNOWS TO LOOK CLOSER", bell(t, 0.04, 0.95, 0.06));
+    if (SELF) headline("YOU'VE BEEN NOTICED.", "THE GAS YOU GIVE OFF CHANGES THE SENSOR, AND THE BOTTLE RAISES THE ALARM", sm(win(t, pos - 0.05, pos + 0.05)) * bell(t, 0.04, 0.95, 0.06));
+    else headline("THE BOTTLE FLAGS POSITIVE.", "THE SIGNAL CROSSES A THRESHOLD, SO THE LAB KNOWS TO LOOK CLOSER", bell(t, 0.04, 0.95, 0.06));
   }
 
   const PRINT = [0.35, 0.9, 0.22, 0.6, 0.15, 0.75, 0.45, 0.28, 0.82, 0.2, 0.5, 0.3];
@@ -702,7 +833,7 @@
       glow(q.x, q.y, 50, VIOLET, 0.6 * (1 - rise));
     }
     tag3(v(0.35, 0, 0.3), "SAMPLE SPOT", bell(t, 0.04, 0.4, 0.05), { color: MINT, dy: 28 });
-    tag3(v(1.25, 1.3, -1.2), "ITS FINGERPRINT", bell(t, 0.32, 0.95, 0.05), { color: MINT });
+    tag3(v(1.25, 1.3, -1.2), SELF ? "YOUR FINGERPRINT" : "ITS FINGERPRINT", bell(t, 0.32, 0.95, 0.05), { color: MINT });
     if (cmp > 0 && cmp < 1) tag3(v(1.3, 1.5, -1.5), `REFERENCE ${which + 1} OF THE LIBRARY`, 0.85, { dy: -24 });
     if (match > 0.01) {
       const m = R.project(v(0, 1.9, -1.3));
@@ -710,7 +841,8 @@
       type("MATCH FOUND", m.x, m.y - 10, { size: clamp(S.w * 0.026, 18, 30), weight: 800, alpha: match * bell(t, 0.6, 0.97, 0.04), track: 0.08 });
     }
     near(v(0, 1.2, -1.2), 0.8, "A pattern of protein peaks, like a barcode. Different organisms give different patterns.");
-    headline("EVERY ORGANISM HAS A MOLECULAR FINGERPRINT.", "ITS PATTERN OF PEAKS IS COMPARED WITH A REFERENCE LIBRARY", bell(t, 0.04, 0.95, 0.06));
+    if (SELF) headline("YOUR PROTEINS GIVE YOU AWAY.", "THEIR PATTERN OF PEAKS MATCHES ONE NAME IN THE LIBRARY: YOURS", bell(t, 0.04, 0.95, 0.06));
+    else headline("EVERY ORGANISM HAS A MOLECULAR FINGERPRINT.", "ITS PATTERN OF PEAKS IS COMPARED WITH A REFERENCE LIBRARY", bell(t, 0.04, 0.95, 0.06));
   }
 
   const WELLS = 8;
@@ -727,7 +859,7 @@
     );
     const fill = sm(win(t, 0.04, 0.3));
     const grow = sm(win(t, 0.3, 0.58));
-    const mark = sm(win(t, 0.58, 0.68));
+    const mark = resistant() ? 0 : sm(win(t, 0.58, 0.68));
     scene(cam, () => {
       G.drawBox(R, null, v(0.05, -0.36, 0), v(1.95, 0.05, 0.4), { color: [120, 132, 162], radius: 6 });
       for (let i = 0; i < WELLS; i += 1) {
@@ -736,11 +868,11 @@
         const k = clamp(fill * WELLS - i, 0, 1);
         if (k > 0) G.drawCylinder(R, v(x, -0.3, 0), v(x, lerp(-0.3, 0.08, k), 0), 0.17, { color: W_mix([80, 140, 170], VIOLET, conc * 0.6), alpha: 0.4, segments: 20 });
         G.drawCylinder(R, v(x, -0.31, 0), v(x, 0.2, 0), 0.19, { glass: true, segments: 22, caps: false });
-        if (i < MIC && grow > 0) {
-          const n = Math.round(14 * grow * (1 - i / MIC) + 3 * grow);
+        if ((i < MIC || resistant()) && grow > 0) {
+          const n = Math.round(resistant() ? 13 * grow : 14 * grow * (1 - i / MIC) + 3 * grow);
           for (let j = 0; j < n; j += 1) {
             const q = v(x + Math.sin(j * 2.7 + i) * 0.11, -0.22 + ((j * 0.37) % 1) * 0.26, Math.cos(j * 1.9 + i) * 0.11);
-            G.drawSphere(R, q, 0.018, MINT, { alpha: 0.95, glow: 0.3 });
+            G.drawSphere(R, q, 0.018, bugCol(), { alpha: 0.95, glow: 0.3 });
           }
         }
       }
@@ -754,10 +886,15 @@
     tag3(v(-1.68 + 7 * 0.48, 0.22, 0), "HIGH DOSE", la * 0.85, { dy: -28 });
     if (mark > 0.01) tag3(v(-1.68 + MIC * 0.48, 0.26, 0), "MIC  ·  LOWEST DOSE THAT STOPS GROWTH", mark * la, { color: MINT, dy: -64, dx: 16 });
     const verdict = sm(win(t, 0.68, 0.76)) * la;
-    if (verdict > 0.01) whisper("BELOW THE CLINICAL BREAKPOINT  ·  SUSCEPTIBLE", S.w / 2, S.h * 0.2, verdict, { align: "center", color: MINT, weight: 700, track: 0.2 });
+    if (verdict > 0.01) whisper(resistant() ? "GROWS AT EVERY DOSE TESTED  ·  RESISTANT" : "BELOW THE CLINICAL BREAKPOINT  ·  SUSCEPTIBLE", S.w / 2, S.h * 0.14, verdict, { align: "center", color: bugCol(), weight: 700, track: 0.2 });
     near(v(-1.68 + MIC * 0.48, 0, 0), 0.3, "The minimum inhibitory concentration. Compared with a clinical breakpoint, it says whether this antibiotic will work.");
-    headline("FIND THE DOSE THAT STOPS IT.", "THE SAME ORGANISM, GROWN WITH MORE AND MORE ANTIBIOTIC", bell(t, 0.04, 0.84, 0.06));
-    endCard(t, "FROM A SAMPLE TO A TREATMENT.", "BACK TO DIAGNOSTICS");
+    if (SELF) {
+      const end = sm(win(t, 0.58, 0.68));
+      const la2 = bell(t, 0.04, 0.84, 0.06);
+      headline("THEY TEST AN ANTIBIOTIC ON YOU.", "THE DOSE GETS STRONGER FROM LEFT TO RIGHT", la2 * (1 - end));
+      if (resistant()) headline("THIS ANTIBIOTIC CAN'T STOP YOU.", "SO THE PATIENT WON'T BE GIVEN IT. THE LAB LOOKS FOR ONE THAT CAN", la2 * end);
+      else headline("THIS ONE STOPS YOU.", "NOW THE CLINICIAN KNOWS WHICH ANTIBIOTIC CAN HELP THE PATIENT", la2 * end);
+    } else headline("FIND THE DOSE THAT STOPS IT.", "THE SAME ORGANISM, GROWN WITH MORE AND MORE ANTIBIOTIC", bell(t, 0.04, 0.84, 0.06));
   }
 
   /* =====================================================================
@@ -968,7 +1105,6 @@
     tag3(v(-1.8, 1.95, 0), "MICROBALANCE", bell(t, 0.06, 0.84, 0.05), { dx: -30 });
     near(v(0, 0.2, 0), 0.4, "Thermogravimetric analysis: the sample is weighed continuously as it heats.");
     headline("WEIGH IT AS IT HEATS.", "EACH STEP DOWN IS SOMETHING LEAVING: FIRST MOISTURE, THEN COMPONENTS", bell(t, 0.04, 0.84, 0.06));
-    endCard(t, "HEAT IT. TWIST IT. WEIGH IT.", "BACK TO MATERIALS");
   }
 
   /* ---------- registration ---------- */
@@ -978,14 +1114,46 @@
     edge(i, scenes.length, t);
   });
 
-  RIDE.registerTrack("ride-bio", { kind: "bio", title: "BIOSCIENCES", names: BIO_NAMES, draw: film([bioSample, bioTag, bioFile, bioLaser, bioDots]) });
-  RIDE.registerTrack("ride-dx", { kind: "dx", title: "ADVANCED DIAGNOSTICS", names: DX_NAMES, draw: film([dxBottle, dxGrowth, dxPositive, dxFingerprint, dxTreat]) });
+  const BIO_REST = [0.62, 0.88, 0.88, 0.88, 0.79];
+  const DX_REST = [0.88, 0.88, 0.88, 0.89, 0.78];
+  const observer = () => (SELF = null);
+  const asSample = () => (SELF = { pick: null, at: null });
+  const picked = (c) => c > 0 || SELF?.pick != null;
+
+  RIDE.registerTrack("ride-bio", { kind: "bio", title: "BIOSCIENCES", names: BIO_NAMES, enter: observer, rest: BIO_REST, draw: film([bioSample, bioTag, bioFile, bioLaser, bioDots]) });
+  RIDE.registerTrack("ride-dx", { kind: "dx", title: "ADVANCED DIAGNOSTICS", names: DX_NAMES, enter: observer, rest: DX_REST, draw: film([dxBottle, dxGrowth, dxPositive, dxFingerprint, dxTreat]) });
   RIDE.registerTrack("ride-mat", {
     kind: "mat",
     title: "MATERIALS SCIENCES",
     names: MAT_NAMES,
+    enter: observer,
+    rest: [0.88, 0.88, 0.88, 0.88, 0.79],
     draw: film([matSample, (t) => matHeat(t, false), (t) => matHeat(t, true), matFlow, matWeigh]),
   });
-
-  void hot;
+  RIDE.registerTrack("self-bio", {
+    kind: "bio",
+    title: "BIOSCIENCES",
+    names: ["WHO ARE YOU?", "TAGGED", "SINGLE FILE", "THE LASER", "YOUR DOT"],
+    enter: asSample,
+    ready: picked,
+    rest: [0.5, ...BIO_REST.slice(1)],
+    secs: [2, 11, 11, 13, 12],
+    draw: film([chooser("Which cell are you?", CELLS, drawSelfCell), selfTagged, bioFile, bioLaser, bioDots]),
+  });
+  RIDE.registerTrack("self-dx", {
+    kind: "dx",
+    title: "ADVANCED DIAGNOSTICS",
+    names: ["WHO ARE YOU?", "GROWTH", "THE ALARM", "YOUR FINGERPRINT", "THE ANTIBIOTIC"],
+    enter: asSample,
+    ready: picked,
+    rest: [0.5, ...DX_REST.slice(1)],
+    secs: [2, 12, 12, 13, 12],
+    draw: film([
+      chooser("Which microbe are you?", STRAINS, (i, at, k) => rod(at, v(0.3, 0.14, 0), 0.24, STRAINS[i].col, { lit: 0.1 + k * 0.3, alpha: 0.4 + k * 0.6 })),
+      dxGrowth,
+      dxPositive,
+      dxFingerprint,
+      dxTreat,
+    ]),
+  });
 })(window);

@@ -1,7 +1,6 @@
-/* Waters LC/MS — the ride.
-   One continuous, scroll-driven film. Scroll is the camera; the cursor bends the world;
-   a click isolates one phenomenon; drag orbits; hover whispers. The only chrome is a corner
-   mark, a chapter whisper and a hairline progress rail. */
+/* Waters 3D films — the engine, and the LC and MS rides.
+   A film is a list of chapters. Each plays itself to a resting frame and waits; Back, Next, a swipe, the
+   wheel and the arrow keys turn exactly one chapter. Dragging orbits, tapping picks one thing to follow. */
 (function (global) {
   const G = global.WatersGfx3D;
   const W = global.WatersRideWorld;
@@ -84,6 +83,8 @@
     down: null,
     orbit: { yaw: 0, pitch: 0 },
     auto: null,
+    page: 0,
+    rush: 1,
     peak: null,
     ion: null,
     boomT: -10,
@@ -94,7 +95,6 @@
     hoverIon: null,
     heroOff: { x: 0, y: 0 },
     molOff: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }],
-    lastInput: 0,
     wheelAcc: 0,
     wheelT: 0,
     stepLock: 0,
@@ -174,7 +174,7 @@
 
   /* Small mono whisper. */
   function whisper(text, x, y, alpha, o = {}) {
-    return type(text, x, y, { size: o.size || 10.5, weight: o.weight || 500, mono: true, track: o.track == null ? 0.32 : o.track, alpha, color: o.color || [200, 216, 245], align: o.align || "left" });
+    return type(text, x, y, { size: Math.max(13, o.size || 0), weight: o.weight || 500, mono: true, track: o.track == null ? 0.32 : o.track, alpha, color: o.color || [200, 216, 245], align: o.align || "left" });
   }
 
   function hot(x, y, w, h, act) {
@@ -1716,32 +1716,8 @@
     if (end > 0.01) {
       const size = Math.min(w * 0.058, 66);
       type("YOU WERE THE SAMPLE.", w / 2, h * 0.22, { size, weight: 800, track: 0.01, alpha: end, blur: (1 - end) * 8 });
-      whisper("LIQUID CHROMATOGRAPHY  ·  MASS SPECTROMETRY", w / 2, h * 0.22 + size * 0.95, end * 0.6, { align: "center", track: 0.45 });
-      linkRow(
-        [
-          ["↺  RIDE AGAIN", () => autopilot(lo(), 4, true)],
-          ["HOW MS WORKS", () => switchTrack("observe-ms", 0)],
-          ["BACK TO THE MACHINE  →", () => close()],
-        ],
-        h * 0.86,
-        end
-      );
+      whisper("THAT WAS MASS SPECTROMETRY", w / 2, h * 0.22 + size * 0.95, end * 0.6, { align: "center", track: 0.45 });
     }
-  }
-
-  /* A centred row of tiny typographic links — the only "buttons" the film ever shows. */
-  function linkRow(links, y, alpha) {
-    const gap = 56;
-    const widths = links.map(([label]) => measure(label, 11, 600, 0.32, true));
-    let x = S.w / 2 - (widths.reduce((a, b) => a + b, 0) + gap * (links.length - 1)) / 2;
-    links.forEach(([label, act], i) => {
-      const tw = widths[i];
-      const over = hot(x - 8, y - 14, tw + 16, 28, act);
-      whisper(label, x, y, alpha * (over ? 1 : 0.6), { weight: 600, color: WHITE });
-      ctx.fillStyle = rgba(WHITE, alpha * 0.7);
-      ctx.fillRect(x, y + 11, tw * (over ? 1 : 0.15), 1);
-      x += tw + gap;
-    });
   }
 
   function specField() {
@@ -1801,8 +1777,8 @@
   const RIDE_DRAW = [ch00, ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10];
   const rideEnergy = (c, t) => c >= 8 && !(c === 10 && t > 0.7);
   const TRACKS = {
-    "ride-lc": { kind: "lc", ride: true, names: CHAPTERS, draw: RIDE_DRAW, lo: 0, hi: 8, energy: rideEnergy, outro: lcOutro },
-    "ride-ms": { kind: "ms", ride: true, names: CHAPTERS, draw: RIDE_DRAW, lo: 8, hi: 11, energy: rideEnergy },
+    "ride-lc": { kind: "lc", ride: true, names: CHAPTERS, draw: RIDE_DRAW, lo: 0, hi: 8, energy: rideEnergy },
+    "ride-ms": { kind: "ms", ride: true, names: CHAPTERS, draw: RIDE_DRAW, lo: 8, hi: 11, energy: rideEnergy, rest: [0.84, 0.93, 0.999], secs: [16, 18, 22] },
   };
   const cur = () => TRACKS[S.track] || TRACKS["ride-lc"];
   const lo = () => cur().lo;
@@ -1810,28 +1786,44 @@
   /* Staged tracks are played, not scrubbed: they cap the playhead at the first unfinished stage. */
   const clampT = (x) => clamp(x, lo(), Math.min(hi() - 0.001, cur().limit ? cur().limit() : Infinity));
   const isRide = () => !!cur().ride && !cur().stages;
-  /* The other half of the same instrument: teaching ↔ riding. */
-  const MIRROR = { "ride-lc": "observe-lc", "observe-lc": "ride-lc", "ride-ms": "observe-ms", "observe-ms": "ride-ms" };
 
-  /* LC ride ends once a peak has been chosen: hand over to MS, or back to learning. */
-  function lcOutro(c, t) {
-    if (c !== 7) return;
-    const a = sm(win(t, 0.86, 0.96));
-    if (a <= 0.01) return;
-    ctx.fillStyle = `rgba(0,0,0,${0.72 * a})`;
-    ctx.fillRect(0, 0, S.w, S.h);
-    const size = Math.min(S.w * 0.05, S.h * 0.085, 56);
-    type("YOU WERE SEPARATED.", S.w / 2, S.h * 0.42, { size, weight: 800, alpha: a, blur: (1 - a) * 6 });
-    whisper("THAT WAS LIQUID CHROMATOGRAPHY", S.w / 2, S.h * 0.42 + size * 0.9, a * 0.6, { align: "center", track: 0.45 });
-    linkRow(
-      [
-        ["NEXT: RIDE THE IONS (MS)  →", () => switchTrack("ride-ms", 8)],
-        ["HOW LC WORKS", () => switchTrack("observe-lc", 0)],
-        ["BACK TO THE MACHINE", () => close()],
-      ],
-      S.h * 0.66,
-      a
-    );
+  /* Every other film plays itself: a chapter runs to its resting frame and holds there until the visitor
+     asks for the next one. Chapters only ever move one at a time, in order. */
+  const REST = 0.93;
+  const SECS = 12;
+  const TURN_SECS = 0.7;
+  const perChapter = (x, c, fallback) => (Array.isArray(x) ? x[c - lo()] : x) ?? fallback;
+  const restAt = (c) => c + perChapter(cur().rest, c, c === hi() - 1 ? 0.999 : REST);
+  const page = () => (cur().stages ? clamp(Math.floor(S.T), lo(), hi() - 1) : S.page);
+  const canLeave = (c) => !cur().ready || cur().ready(c);
+
+  function nav(dir) {
+    const tr = cur();
+    const c = page();
+    const to = c + dir;
+    if (to < lo() || to > hi() - 1 || (dir > 0 && !canLeave(c))) return;
+    if (tr.stages) {
+      tr.step(dir);
+      return;
+    }
+    S.page = to;
+    if (dir > 0) S.rush = Math.max(0.5, (to - S.T) / TURN_SECS);
+    else {
+      S.T = to;
+      S.P = to;
+      S.prevP = to;
+      S.ion = null;
+      S.ionAt = null;
+    }
+  }
+
+  function play(dt) {
+    const c = S.page;
+    if (S.T < c) S.T = Math.min(c, S.T + dt * S.rush);
+    else {
+      const goal = restAt(c);
+      S.T = Math.min(goal, S.T + (dt * (goal - c)) / perChapter(cur().secs, c, SECS));
+    }
   }
 
   function buildRail() {
@@ -1842,17 +1834,10 @@
     for (let i = 0; i < n; i += 1) {
       const b = document.createElement("b");
       b.style.top = `${(i / Math.max(1, n - 1)) * 100}%`;
-      b.dataset.ch = String(tr.lo + i);
-      b.addEventListener("click", () => {
-        const t = cur();
-        if (t.go) t.go(Number(b.dataset.ch));
-        else autopilot(Number(b.dataset.ch) + 0.02, 2.2);
-      });
       rail.appendChild(b);
     }
     ui.ticks = [...rail.querySelectorAll("b")];
     root.querySelector(".wr-corner").innerHTML = `WATERS <span>/</span> ${tr.title || (tr.kind === "ms" ? "MASS SPECTROMETRY" : "LIQUID CHROMATOGRAPHY")}`;
-    ui.mode.hidden = !MIRROR[S.track];
   }
 
   function switchTrack(name, at) {
@@ -1863,6 +1848,7 @@
     S.P = at;
     S.prevP = at;
     S.auto = null;
+    S.page = Math.floor(at);
     S.peak = name === "ride-ms" ? 2 : null;
     S.ion = null;
     S.ionAt = null;
@@ -1898,9 +1884,9 @@
     S.auto = { goal, speed };
   }
 
-  /* Any frame that jumps hard from the last one (a scene cut, a flash, a fast scroll through a
-     short crossfade) dissolves out of the previous picture over real time, so cuts never pop
-     regardless of how fast the reader scrolls. */
+  /* Any frame that jumps hard from the last one (a scene cut, a flash, a quick turn to the
+     next chapter) dissolves out of the previous picture over real time, so cuts never pop
+     regardless of how fast the visitor moves on. */
   const CUT = { prev: null, hold: null, probe: null, pctx: null, lum: null, k: 0, avg: 0 };
   const CUT_SECS = 0.55;
   function blendCuts(dt) {
@@ -1963,7 +1949,7 @@
       const dir = Math.sign(S.auto.goal - S.T);
       S.T += dir * Math.min(Math.abs(S.auto.goal - S.T), dt * S.auto.speed);
       if (Math.abs(S.auto.goal - S.T) < 1e-4) S.auto = null;
-    }
+    } else if (!cur().stages) play(dt);
     S.T = clampT(S.T);
     S.prevP = S.P;
     S.P += (S.T - S.P) * (1 - Math.exp(-dt * (reduce ? 12 : 3.4)));
@@ -2006,7 +1992,6 @@
       ctx.translate(Math.sin(since * 47) * k, Math.cos(since * 39) * k * 0.7);
     }
     tr.draw[c](t, dt);
-    if (tr.outro) tr.outro(c, t);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     if (since < 0.8) flash(Math.exp(-since * 5) * 0.35, S.boomKind === "snap" ? [255, 220, 250] : [220, 240, 255]);
@@ -2027,9 +2012,8 @@
   function chrome(c, t, tr) {
     if (c !== S.chapter) {
       S.chapter = c;
-      ui.no.textContent = String(c - tr.lo).padStart(2, "0");
+      ui.no.textContent = `${c - tr.lo + 1} / ${tr.hi - tr.lo}`;
       ui.name.textContent = tr.names[c];
-      ui.mode.textContent = tr.ride ? "HOW IT WORKS ↗" : tr.kind === "ms" ? "RIDE THE IONS ↗" : "BECOME THE SAMPLE ↗";
       ui.chap.classList.remove("is-in");
       void ui.chap.offsetWidth;
       ui.chap.classList.add("is-in");
@@ -2037,9 +2021,7 @@
       ui.ticks.forEach((el, i) => el.classList.toggle("is-on", i <= c - tr.lo));
     }
     ui.fill.style.transform = `scaleY(${clamp((S.P - tr.lo) / (tr.hi - tr.lo - 0.001), 0, 1).toFixed(4)})`;
-    const idle = S.time - S.lastInput > 6;
-    const cue = tr.cue ? tr.cue(c, t, idle) : (S.P < tr.lo + 0.06 || (idle && c < tr.hi - 1)) && !S.auto;
-    ui.cue.classList.toggle("is-show", cue);
+    syncNav();
     root.classList.toggle("is-energy", tr.energy(c, t));
     const hv = S.hot.some((h) => S.mx >= h.x && S.mx <= h.x + h.w && S.my >= h.y && S.my <= h.y + h.h);
     const ride = !!tr.ride && !tr.stages;
@@ -2055,12 +2037,25 @@
     }
   }
 
+  function syncNav() {
+    const c = page();
+    const last = c === hi() - 1;
+    const open = last || canLeave(c);
+    const resting = cur().stages ? !S.auto : S.T >= restAt(c) - 1e-3;
+    const key = `${c}|${last}|${open}|${resting}`;
+    if (key === ui.navKey) return;
+    ui.navKey = key;
+    ui.back.disabled = c === lo();
+    ui.next.disabled = !open;
+    ui.next.querySelector("span").textContent = last ? "Back to the story" : "Next";
+    root.classList.toggle("is-ready", open && resting);
+  }
+
   /* ---------- input ---------- */
 
-  /* One deliberate gesture = one stage. Trackpad inertia keeps extending the lock so a single
-     flick never skips two stages. */
+  /* One deliberate gesture = one chapter. Trackpad inertia keeps extending the lock so a single
+     flick never turns two. */
   function stageGesture(delta) {
-    const tr = cur();
     if (S.time < S.stepLock) {
       S.stepLock = Math.max(S.stepLock, S.time + 0.25);
       S.wheelAcc = 0;
@@ -2070,7 +2065,7 @@
     S.wheelT = S.time;
     S.wheelAcc += delta;
     if (Math.abs(S.wheelAcc) > 60) {
-      tr.step(Math.sign(S.wheelAcc));
+      nav(Math.sign(S.wheelAcc));
       S.wheelAcc = 0;
       S.stepLock = S.time + 0.8;
     }
@@ -2079,36 +2074,19 @@
   function onWheel(e) {
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? S.h : 1;
-    if (cur().stages) {
-      S.lastInput = S.time;
-      stageGesture(e.deltaY * unit);
-      return;
-    }
-    S.T = clampT(S.T + e.deltaY * unit * 0.00085);
-    S.auto = null;
-    S.lastInput = S.time;
+    stageGesture(e.deltaY * unit);
   }
 
+  const KEYS = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, " ": 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
   function onKey(e) {
     if (!S.open) return;
-    const step = { ArrowDown: 0.1, ArrowRight: 0.1, PageDown: 0.5, " ": 0.25, ArrowUp: -0.1, ArrowLeft: -0.1, PageUp: -0.5 }[e.key];
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      close();
-      return;
-    }
-    if (step != null && cur().stages) {
-      cur().step(Math.sign(step));
-    } else if (step != null) {
-      S.T = clampT(S.T + step);
-      S.auto = null;
-    } else if (e.key === "Home") S.T = lo();
-    else if (e.key === "End") S.T = hi() - 0.001;
-    else return;
+    if (e.key === " " && e.target.closest?.("button")) return;
+    const dir = KEYS[e.key];
+    if (e.key === "Escape") close();
+    else if (!dir) return;
+    else if (!e.repeat) nav(dir);
     e.preventDefault();
     e.stopImmediatePropagation();
-    S.lastInput = S.time;
   }
 
   function pointer(e) {
@@ -2121,27 +2099,22 @@
 
   function onMove(e) {
     pointer(e);
-    S.lastInput = S.time;
     if (S.down) {
       const dx = S.mx - S.down.x;
       const dy = S.my - S.down.y;
       if (Math.hypot(dx, dy) > 5) S.down.moved = true;
       if (cur().stages) return;
-      if (S.down.moved && e.pointerType !== "touch") {
+      if (S.down.moved && (e.pointerType !== "touch" || Math.abs(dx) > Math.abs(dy))) {
         S.orbit.yaw = S.down.yaw - dx * 0.006;
         S.orbit.pitch = clamp(S.down.pitch + dy * 0.004, -0.5, 0.7);
-      }
-      if (e.pointerType === "touch") {
-        S.T = clampT(S.down.T - dy * 0.0024);
-        S.auto = null;
       }
     }
   }
 
   function onDown(e) {
-    if (e.target.closest(".wr-esc, .wr-rail, .wr-mode")) return;
+    if (e.target.closest("button")) return;
     pointer(e);
-    S.down = { x: S.mx, y: S.my, yaw: S.orbit.yaw, pitch: S.orbit.pitch, T: S.T, moved: false };
+    S.down = { x: S.mx, y: S.my, yaw: S.orbit.yaw, pitch: S.orbit.pitch, moved: false };
     try {
       root.setPointerCapture(e.pointerId);
     } catch (err) {
@@ -2153,10 +2126,11 @@
     if (!S.down) return;
     const wasDrag = S.down.moved;
     const swipe = S.down.y - S.my;
+    const across = Math.abs(S.down.x - S.mx);
     const grabbed = S.down.grab;
     S.down = null;
-    if (cur().stages && wasDrag && !grabbed && e.pointerType === "touch" && Math.abs(swipe) > 60) {
-      cur().step(Math.sign(swipe));
+    if (wasDrag && !grabbed && e.pointerType === "touch" && Math.abs(swipe) > Math.max(60, across * 1.5)) {
+      nav(Math.sign(swipe));
       return;
     }
     if (wasDrag) return;
@@ -2178,12 +2152,9 @@
     }
     if (c === 7 && t < 0.3 && S.hoverPeak != null) {
       S.peak = S.hoverPeak;
-      S.T = Math.max(S.T, 7.28);
-      autopilot(7.995, 0.13);
     } else if (c === 9 && S.ion == null && S.hoverIon != null) {
       S.ion = S.hoverIon;
       S.ionAt = t;
-      autopilot(9.995, 0.16);
     } else if (c === 0 || c === 10) {
       S.parts.forEach((p) => {
         const dx = p.sx - S.mx;
@@ -2204,15 +2175,17 @@
     root.className = "wr";
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-modal", "true");
-    root.setAttribute("aria-label", "LC/MS — the path of a sample. Scroll to travel.");
+    root.setAttribute("aria-label", "Inside the instrument");
     root.innerHTML = `
       <canvas class="wr-canvas" aria-hidden="true"></canvas>
       <div class="wr-corner">WATERS <span>/</span> LC-MS</div>
-      <button type="button" class="wr-mode"></button>
       <div class="wr-chap"><span class="wr-chap-no">00</span><span class="wr-chap-name"></span></div>
       <div class="wr-rail" aria-hidden="true"><i class="wr-rail-fill"></i></div>
-      <div class="wr-cue"><span>SWIPE OR SCROLL</span><i></i></div>
-      <button type="button" class="wr-esc" aria-label="Leave the film">EXIT</button>
+      <button type="button" class="wr-esc" aria-label="Back to the story">×</button>
+      <nav class="wr-nav" aria-label="Chapters">
+        <button type="button" class="wr-back">Back</button>
+        <button type="button" class="wr-next"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg></button>
+      </nav>
       <div class="wr-tip" role="status"></div>`;
     document.body.appendChild(root);
     cv = root.querySelector(".wr-canvas");
@@ -2225,12 +2198,12 @@
       name: root.querySelector(".wr-chap-name"),
       fill: root.querySelector(".wr-rail-fill"),
       ticks: [],
-      cue: root.querySelector(".wr-cue"),
+      back: root.querySelector(".wr-back"),
+      next: root.querySelector(".wr-next"),
       tip: root.querySelector(".wr-tip"),
-      mode: root.querySelector(".wr-mode"),
     };
-    ui.mode.addEventListener("click", () => switchTrack(MIRROR[S.track]));
-    ui.mode.addEventListener("pointerdown", (e) => e.stopPropagation());
+    ui.back.addEventListener("click", () => nav(-1));
+    ui.next.addEventListener("click", () => (page() === hi() - 1 ? close() : nav(1)));
     root.addEventListener("wheel", onWheel, { passive: false });
     root.addEventListener("pointermove", onMove);
     root.addEventListener("pointerdown", onDown);
@@ -2239,7 +2212,6 @@
       S.mx = S.my = -9999;
     });
     root.querySelector(".wr-esc").addEventListener("click", close);
-    root.querySelector(".wr-rail").addEventListener("pointerdown", (e) => e.stopPropagation());
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", resize);
 
@@ -2265,7 +2237,6 @@
     if (!root) build();
     S.onClose = opts.onClose || null;
     switchTrack(TRACKS[opts.track] ? opts.track : "observe-lc", opts.at);
-    S.lastInput = 0;
     S.time = 0;
     S.boomT = -10;
     CUT.lum = null;
@@ -2280,7 +2251,7 @@
     cancelAnimationFrame(S.raf);
     S.last = 0;
     S.raf = requestAnimationFrame(frame);
-    root.focus && root.focus();
+    ui.next.focus({ preventScroll: true });
   }
 
   function close() {
@@ -2304,10 +2275,10 @@
     },
     S, R, G, W, PEAKS, END,
     win, sm, bell, easeIO, easeIn, K, track, camMix,
-    type, measure, whisper, ghost, hot, linkRow,
+    type, measure, whisper, ghost, hot,
     bgBlack, bgVoid, stars, vignette, flash,
     setCam, instrument, compLabel, hoverComps, drawChrom, chromBox,
-    autopilot, switchTrack, close,
+    autopilot, switchTrack, nav,
     get OVERVIEW() {
       return OVERVIEW;
     },
@@ -2324,9 +2295,10 @@
     seek: (p) => {
       S.T = clampT(p);
       S.P = S.T;
+      S.page = Math.floor(S.T);
       S.auto = null;
     },
-    state: () => ({ track: S.track, P: S.P, T: S.T, chapter: S.chapter, peak: S.peak, ion: S.ion, hoverIon: S.hoverIon, hoverPeak: S.hoverPeak }),
+    state: () => ({ track: S.track, page: page(), P: S.P, T: S.T, chapter: S.chapter, peak: S.peak, ion: S.ion, hoverIon: S.hoverIon, hoverPeak: S.hoverPeak }),
     pick: (kind, i) => {
       if (kind === "peak") S.peak = i;
       if (kind === "ion") {

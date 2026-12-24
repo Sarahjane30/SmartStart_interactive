@@ -1,11 +1,11 @@
 /* Waters LC — become the sample, played rather than watched.
    Four live stages that wait for the reader: choose a molecule, turn the injector, get through
-   the column, read your own peak. Scroll only moves between stages; transitions play themselves. */
+   the column, read your own peak. Next opens once a stage is done; transitions play themselves. */
 (function (global) {
   const RIDE = global.WatersRide;
   if (!RIDE) return;
   const kit = RIDE.kit;
-  const { S, R, G, W, sm, win, easeIO, camMix, bgVoid, stars, instrument, autopilot, switchTrack, close } = kit;
+  const { S, R, G, W, sm, win, easeIO, camMix, bgVoid, stars, instrument, autopilot } = kit;
   const { TAU, DEG, v, lerp, clamp, rgba } = G;
   const cx = () => kit.ctx;
 
@@ -949,30 +949,15 @@
       const others = MOLS.map((m, i) => i).filter((i) => i !== me);
       const items = [
         ...others.map((i) => [`Try as ${MOLS[i].name}`, () => retry(i), true, MOLS[i].color]),
-        ["Ride the ions (MS) →", () => switchTrack("ride-ms", 8), false],
-        ["How LC works", () => switchTrack("observe-lc", 0), false],
-        ["Back to the machine", () => close(), false],
       ];
       const gap = 12;
       const widths = items.map(([label]) => width(label, 14, 600) + 36);
       const total = widths.reduce((p, q) => p + q, 0) + gap * (items.length - 1);
-      if (total < w - 40) {
-        let x = w / 2 - total / 2;
-        items.forEach(([label, act, primary, color], i) => {
-          button(label, x, by, { a: ea, act, primary, color, align: "left" });
-          x += widths[i] + gap;
-        });
-      } else {
-        const rows = [items.slice(0, 2), items.slice(2)];
-        rows.forEach((row, r) => {
-          const ws = row.map(([label]) => width(label, 14, 600) + 36);
-          let x = w / 2 - (ws.reduce((p, q) => p + q, 0) + gap * (row.length - 1)) / 2;
-          row.forEach(([label, act, primary, color], i) => {
-            button(label, x, by - 50 + r * 50, { a: ea, act, primary, color, align: "left" });
-            x += ws[i] + gap;
-          });
-        });
-      }
+      let x = w / 2 - total / 2;
+      items.forEach(([label, act, primary, color], i) => {
+        button(label, x, by, { a: ea, act, primary, color, align: "left" });
+        x += widths[i] + gap;
+      });
     }
   }
 
@@ -1017,7 +1002,7 @@
     draw: [staged(S_PICK, stagePick), staged(S_MACHINE, stageMachine), staged(S_INJECT, stageInject), staged(S_COLUMN, stageColumn), staged(S_PEAK, stagePeak)],
     limit: () => firstOpen() + REST,
     step,
-    go,
+    ready: done,
     enter: () => {
       PL.mol = null;
       PL.breakT = null;
@@ -1025,7 +1010,6 @@
       PL.camZ = 0;
       resetRun();
     },
-    cue: (c, t, idle) => done(c) && c < LAST && atRest(c) && !PL.advanceAt && idle,
     grab: () => PL.grabHover,
     click: (c) => {
       if (c === S_MACHINE && PL.breakT == null) openUp();
