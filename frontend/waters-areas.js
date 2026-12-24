@@ -1,8 +1,6 @@
-/* Waters // Chapter 03 — the area experiences behind Biosciences, Advanced Diagnostics and
-   Materials Sciences. Each is a full-screen scientific scene in three steps, drawn on the
-   machine canvas from WatersSim models; the hub supplies the drawing kit, the screen region
-   and the step, and renders the step text and controls in the DOM. Everything shown is an
-   illustrative simulation, not instrument data. */
+/* Waters // The interactive scenes behind the four divisions. Each has one scene per step, drawn on the
+   machine canvas; waters-universe.js supplies the drawing kit, the screen region and the step, and renders
+   the step text and controls in the DOM. Everything shown is an illustrative simulation, not instrument data. */
 (function (global) {
   "use strict";
 
@@ -35,7 +33,7 @@
     B.lw = (px) => px / B.sc;
     B.text = (t, x, y, a, o = {}) => {
       if (a <= 0.02) return;
-      const px = Math.max(o.size || 11, (o.min || 9) / B.sc);
+      const px = Math.max(o.size || 11, (o.min || 11) / B.sc);
       const op = ctx.globalCompositeOperation;
       ctx.globalCompositeOperation = "source-over";
       ctx.font = `${o.weight || 500} ${px}px ${o.sans ? SANS : MONO}`;
@@ -82,6 +80,170 @@
     };
     B.fade = (cur, target, dt) => cur.map((v, i) => lerp(v, i === target ? 1 : 0, Math.min(1, dt * 3)));
     return B;
+  }
+
+  /* ---------- Analytical Sciences: LC, then MS ---------- */
+
+  function analytical(K) {
+    const { ctx, C, rgba, glow, dot, lerp, clamp } = K;
+    const B = base(K);
+    const MASS = [
+      { name: "Light", r: 4, at: 0.2, h: 0.55 },
+      { name: "Medium", r: 6.5, at: 0.5, h: 0.95 },
+      { name: "Heavy", r: 9.5, at: 0.8, h: 0.4 },
+    ];
+    const AXIS = 180;
+    const TIP = 170;
+    const ROD = { x0: 330, x1: 690, gap: 46 };
+    const DETECT = 800;
+    const LIFE = 2.6;
+    const RATE = 15;
+    const HOLD = 3.4;
+    const SPEC = { x: 130, y: 545, w: 740, h: 170 };
+    const st = { T: 0, stage: 0, emph: [1, 0], sel: 0, prev: 0, selT: -9, auto: true, bars: [0, 0, 0], el: null };
+    const cols = () => [C.cyan, C.violet, C.mint];
+
+    function select(i) {
+      st.prev = st.sel;
+      st.sel = i;
+      st.selT = st.T;
+      st.el?.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.m) === i)));
+    }
+
+    function drawSeparate(a) {
+      if (a < 0.02) return;
+      B.end();
+      ctx.save();
+      K.worlds.column(B.screen(330, 300, 200), a, 1, st.T * 1.6, { accent: "cyan" }, 0);
+      ctx.restore();
+      B.begin();
+    }
+
+    function drawIons(a) {
+      const col = cols();
+      const enter = (ROD.x0 - TIP) / (DETECT - TIP);
+      const now = Math.floor(st.T * RATE);
+      for (let k = now - Math.ceil(LIFE * RATE); k <= now; k += 1) {
+        const born = k / RATE;
+        const u = (st.T - born) / LIFE;
+        if (u < 0 || u > 1) continue;
+        const m = Math.floor(hash(k, 4.7) * 3);
+        const spread = (hash(k, 2.9) - 0.5) * 120;
+        const x = lerp(TIP, DETECT, u);
+        let y = AXIS;
+        let alpha = 1;
+        if (u < enter) y += spread * Math.sin((u / enter) * Math.PI);
+        else {
+          // An ion keeps the setting that was on when it entered the filter.
+          const sel = born + enter * LIFE < st.selT ? st.prev : st.sel;
+          const q = (x - ROD.x0) / (ROD.x1 - ROD.x0);
+          const wave = Math.sin(q * 26 + k);
+          if (m === sel) y += wave * 7 * Math.max(0, 1 - q * 0.6);
+          else {
+            const out = 0.3 + hash(k, 8.1) * 0.3;
+            if (q > out) continue;
+            y += wave * lerp(4, ROD.gap, (q / out) ** 2);
+            alpha = clamp((out - q) / 0.06, 0, 1);
+          }
+        }
+        glow(x, y, MASS[m].r * 2.6, col[m], 0.5 * alpha * a);
+        dot(x, y, MASS[m].r, col[m], 0.95 * alpha * a);
+      }
+    }
+
+    function drawIdentify(a) {
+      if (a < 0.02) return;
+      const col = cols();
+      B.box(50, AXIS - 13, 84, 26, 5, rgba(C.steel, 0.28 * a), rgba(C.ice, 0.4 * a));
+      ctx.fillStyle = rgba(C.ice, 0.6 * a);
+      ctx.beginPath();
+      ctx.moveTo(134, AXIS - 7);
+      ctx.lineTo(TIP, AXIS);
+      ctx.lineTo(134, AXIS + 7);
+      ctx.fill();
+      glow(TIP, AXIS, 34, C.ice, (0.4 + 0.15 * Math.sin(st.T * 6)) * a);
+      [-1, 1].forEach((side) => {
+        const y = AXIS + side * (ROD.gap + 15);
+        const g = ctx.createLinearGradient(0, y - 13, 0, y + 13);
+        g.addColorStop(0, rgba(C.ice, 0.42 * a));
+        g.addColorStop(1, rgba(C.steel, 0.12 * a));
+        B.box(ROD.x0, y - 13, ROD.x1 - ROD.x0, 26, 13, g, rgba(col[st.sel], 0.55 * a), 1.2);
+      });
+      drawIons(a);
+      B.box(DETECT, AXIS - 44, 34, 88, 8, rgba(col[st.sel], 0.22 * a), rgba(C.ice, 0.55 * a), 1.2);
+      glow(DETECT + 6, AXIS, 46, col[st.sel], 0.45 * a);
+      const cap = { align: "center", size: 13, min: 11 };
+      B.text("Charge", 110, AXIS - 88, 0.75 * a, cap);
+      B.text("Filter by mass", (ROD.x0 + ROD.x1) / 2, AXIS - 88, 0.75 * a, cap);
+      B.text("Detect", DETECT + 17, AXIS - 88, 0.75 * a, cap);
+
+      B.axes(SPEC.x, SPEC.y, SPEC.w, SPEC.h, a);
+      B.text("Signal ↑", SPEC.x, SPEC.y - SPEC.h - 16, 0.6 * a, { size: 12, min: 10 });
+      B.text("Mass (m/z) →", SPEC.x + SPEC.w, SPEC.y + 22, 0.6 * a, { align: "right", size: 12, min: 10 });
+      MASS.forEach((m, i) => {
+        const x = SPEC.x + m.at * SPEC.w;
+        const top = SPEC.y - st.bars[i] * SPEC.h;
+        const on = i === st.sel;
+        ctx.strokeStyle = rgba(col[i], (on ? 1 : 0.6) * a);
+        ctx.lineWidth = B.lw(on ? 4 : 3);
+        ctx.beginPath();
+        ctx.moveTo(x, SPEC.y);
+        ctx.lineTo(x, top);
+        ctx.stroke();
+        if (on) glow(x, top, 16, col[i], 0.8 * a);
+        B.text(m.name, x, SPEC.y + 22, (on ? 1 : 0.55) * a, { align: "center", col: col[i], size: 13, min: 11, weight: 600 });
+      });
+    }
+
+    return {
+      setStage(i) {
+        if (i === 1 && st.stage !== 1) {
+          st.auto = true;
+          st.bars = [0, 0, 0];
+          select(0);
+        }
+        st.stage = i;
+      },
+      draw(dt, R, a) {
+        const d = dt * (K.reduce ? 0.35 : 1);
+        st.T += d;
+        st.emph = B.fade(st.emph, st.stage, dt);
+        if (st.stage === 1) {
+          if (st.auto && st.T - st.selT > HOLD) {
+            if (st.sel === 2) st.bars = [0, 0, 0];
+            select((st.sel + 1) % 3);
+          }
+          if (st.T - st.selT > 0.8) st.bars[st.sel] = lerp(st.bars[st.sel], MASS[st.sel].h, Math.min(1, d * 1.6));
+        }
+        B.fit(R);
+        B.begin();
+        ctx.globalCompositeOperation = "lighter";
+        drawSeparate(a * st.emph[0]);
+        drawIdentify(a * st.emph[1]);
+        B.end();
+      },
+      click() {
+        return -1;
+      },
+      hit() {
+        return false;
+      },
+      controls(i) {
+        if (i !== 1) return "";
+        return `<div class="wm-uni-chips" role="group" aria-label="Mass to let through">${MASS.map(
+          (m, n) => `<button type="button" data-m="${n}" aria-pressed="${n === st.sel}">${m.name}</button>`
+        ).join("")}</div>`;
+      },
+      wire(el) {
+        st.el = el;
+        el.querySelectorAll("[data-m]").forEach((b) =>
+          b.addEventListener("click", () => {
+            st.auto = false;
+            select(Number(b.dataset.m));
+          })
+        );
+      },
+    };
   }
 
   /* ---------- Biosciences: flow cytometry ---------- */
@@ -780,5 +942,5 @@
     };
   }
 
-  global.WatersAreas = { biosciences, diagnostics, materials };
+  global.WatersAreas = { analytical, biosciences, diagnostics, materials };
 })(window);

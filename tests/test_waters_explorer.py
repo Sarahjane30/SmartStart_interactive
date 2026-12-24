@@ -9,44 +9,22 @@ from backend.ira_demo import find_ira_demo_id
 from backend.main import app
 
 
-def test_story_is_public_and_needs_no_visitor() -> None:
+def test_story_is_public_and_tells_only_what_waters_is() -> None:
     with TestClient(app) as client:
         body = client.get("/api/waters").json()
 
-        ids = [c["id"] for c in body["components"]]
-        assert ids == ["science", "impact", "technology", "world", "people", "you"]
-        assert body["company"]["colleagues"] == "~16,000"
+        assert [c["id"] for c in body["components"]] == ["science", "impact", "technology"]
         assert all(s["url"].startswith("https://") for s in body["sources"])
-
-        tech = body["components"][2]
-        assert [c["steps"] for c in tech["chambers"]] == [
-            ["Separate", "Analyze", "Understand"],
-            ["Identify", "Measure", "Understand"],
-        ]
-        assert all(c["simple"] and c["deeper"] for c in tech["chambers"])
-        assert [b["division"] for b in tech["beyond"]] == ["Biosciences", "Advanced Diagnostics", "Materials Sciences"]
-
-        divs = body["company"]["divisions"]
-        assert [d["name"] for d in divs] == ["Analytical Sciences", "Biosciences", "Advanced Diagnostics", "Materials Sciences"]
-        assert all(d["how"] and d["example"] and len(d["tech"]) >= 4 and d["used"] for d in divs)
-        names = {d["name"] for d in divs}
-        impact = body["components"][1]
-        assert all(set(a["divisions"]) <= names for a in impact["areas"] + impact["more"])
-
-        world = body["components"][3]
-        assert [s["name"] for s in world["sites"] if s.get("hq")] == ["Milford"]
+        assert body["finale"]["line"]
 
 
-def test_story_ends_with_a_choice_from_each_division() -> None:
+def test_what_and_why_stay_short_enough_for_one_screen() -> None:
     with TestClient(app) as client:
-        body = client.get("/api/waters").json()
-        you = body["components"][5]
-        divisions = [d["name"] for d in body["company"]["divisions"]]
-        assert [c["division"] for c in you["choices"]] == divisions
-        for c in you["choices"]:
-            assert c["name"] and c["line"]
-            assert [link["level"] for link in c["chain"]] == ["Company", "Division", "The science", "What it checks", "You"]
-            assert c["chain"][0]["name"] == "Waters" and c["chain"][1]["name"] == c["division"]
+        science, impact, _ = client.get("/api/waters").json()["components"]
+        assert len(science["intro"].split()) <= 16
+        assert [s["name"] for s in science["steps"]] == ["Separate", "Identify", "Decide"]
+        assert len(impact["cards"]) == 4
+        assert all(len(x["line"].split()) <= 9 for x in science["steps"] + impact["cards"])
 
 
 def test_story_carries_no_joiner_data() -> None:
@@ -74,46 +52,38 @@ def test_understand_my_role_uses_the_same_chain() -> None:
         assert "Ava Chen" in reply and "Priya Nair" in reply
 
 
-def test_technology_universe_is_labelled_and_grounded() -> None:
+def test_every_division_has_the_same_shape() -> None:
     with TestClient(app) as client:
-        story = client.get("/api/waters").json()
-        tech = story["components"][2]
-        assert tech["index"] == "03"
-        uni = tech["universe"]
-        names = {d["name"] for d in story["company"]["divisions"]}
-        assert [a["division"] for a in uni["areas"]] == [
+        areas = client.get("/api/waters").json()["components"][2]["universe"]["areas"]
+        assert [a["division"] for a in areas] == [
             "Analytical Sciences",
             "Biosciences",
             "Advanced Diagnostics",
             "Materials Sciences",
         ]
-        assert {a["division"] for a in uni["areas"]} <= names
-        assert len({a["visual"] for a in uni["areas"]}) == 4
-        assert uni["title"] == "Explore the science"
-        assert [a["subtitle"] for a in uni["areas"]] == [
-            "Separation, detection and analysis",
-            "Cells, molecular biology and flow cytometry",
-            "Infection testing and diagnostics",
-            "Characterising materials and their properties",
-        ]
-        assert uni["areas"][1]["tagline"] == "Understanding the complexity of life, one cell at a time."
-        assert all(a["tagline"] for a in uni["areas"])
-        assert set(uni["legend"]) == {"simulation", "labels", "products", "short"}
-        analytical = uni["areas"][0]
-        assert analytical["experience"] == "available"
-        assert {(j["track"], j["kind"]) for j in analytical["journeys"]} == {
-            ("observe", "lc"),
-            ("observe", "ms"),
-            ("ride", "lc"),
-            ("ride", "ms"),
-        }
-        for area in uni["areas"][1:]:
-            assert area["experience"] == "available" and len(area["steps"]) == 3
+        assert len({a["visual"] for a in areas}) == 4
+        for area in areas:
+            assert area["tagline"] and area["subtitle"] and len(area["steps"]) >= 2
             for step in area["steps"]:
-                assert step["id"] and step["title"] and step["heading"] and step["text"] and step["try"]
-        assert "Biosciences" in uni["areas"][2]["note"]
-        for d in story["company"]["divisions"]:
-            assert d["label_status"] == "pending"
-            for t in d["tech"]:
-                assert t["status"] == "pending"
-                assert t["source"].startswith("https://")
+                assert step["title"] and step["heading"] and step["try"]
+                assert len(step["text"].split()) <= 32
+                films = step.get("films") or area["films"]
+                assert films[0]["label"] == "See the instrument"
+                assert all(f["track"] and f["what"] for f in films)
+
+
+def test_visitors_can_become_the_sample_where_one_travels() -> None:
+    with TestClient(app) as client:
+        areas = client.get("/api/waters").json()["components"][2]["universe"]["areas"]
+        become = {
+            f["track"]
+            for a in areas
+            for f in a.get("films", []) + [f for s in a["steps"] for f in s.get("films", [])]
+            if f["label"] == "Become the sample"
+        }
+        assert become == {"ride-lc", "ride-ms", "self-bio", "self-dx"}
+
+
+def test_story_never_calls_itself_unconfirmed() -> None:
+    with TestClient(app) as client:
+        assert "pending" not in client.get("/api/waters").text.lower()

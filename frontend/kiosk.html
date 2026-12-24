@@ -6,8 +6,8 @@
   <title>What is Waters?</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/fonts/fonts.css?v=1" />
-  <link rel="stylesheet" href="/static/style.css?v=141" />
-  <link rel="stylesheet" href="/static/kiosk.css?v=4" />
+  <link rel="stylesheet" href="/static/style.css?v=142" />
+  <link rel="stylesheet" href="/static/kiosk.css?v=5" />
 </head>
 <body class="kiosk">
   <section class="at" id="attract" aria-label="What is Waters?">
@@ -19,16 +19,13 @@
     <ul class="at-parts" aria-hidden="true"></ul>
   </section>
 
-  <div class="wm" id="wm" role="dialog" aria-modal="true" aria-label="Waters — how it all connects" tabindex="-1" hidden>
+  <div class="wm" id="wm" role="dialog" aria-modal="true" aria-label="What is Waters?" tabindex="-1" hidden>
     <canvas class="wm-canvas" aria-hidden="true"></canvas>
     <div class="wm-grain" aria-hidden="true"></div>
     <div class="wm-net" aria-hidden="true"></div>
-    <div class="wm-labels"></div>
-    <div class="wm-markers"></div>
-
     <header class="wm-top">
-      <div class="wm-brand"><strong>Waters</strong><span>//</span>How it all connects</div>
-      <nav class="wm-rail" aria-label="Chapters"></nav>
+      <div class="wm-brand"><strong>Waters</strong></div>
+      <ol class="wm-path" aria-label="Your progress"></ol>
       <div class="wm-top-actions">
         <button type="button" class="wm-src-btn">Sources</button>
         <button type="button" class="wm-close" aria-label="Back to the start">×</button>
@@ -83,19 +80,7 @@
       <p class="wm-open-line is-reveal" data-beat="waters"><span class="ln">And this is where</span><span class="ln"><strong>Waters</strong> comes in.</span></p>
     </section>
 
-    <section class="wm-intro">
-      <h1>What is<br />Waters?</h1>
-      <p class="wm-intro-sub">One machine, six parts. Open any part, or take the journey.</p>
-      <div class="wm-intro-actions">
-        <button type="button" class="wm-cta primary wm-begin">Start the journey ↓</button>
-        <button type="button" class="wm-cta wm-free">Explore freely</button>
-      </div>
-    </section>
-
     <aside class="wm-panel" aria-live="polite"></aside>
-
-    <div class="wm-you-word" aria-hidden="true">And you?</div>
-    <div class="wm-you-float" aria-hidden="true"></div>
 
     <section class="wm-finale" hidden>
       <canvas class="wm-end-orb" aria-hidden="true"></canvas>
@@ -108,7 +93,10 @@
       </div>
     </section>
 
-    <div class="wm-hint"></div>
+    <nav class="wm-guide" aria-label="Story">
+      <button type="button" class="wm-guide-back">Back</button>
+      <button type="button" class="wm-guide-next"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg></button>
+    </nav>
 
     <aside class="wm-sources" hidden>
       <header><strong>Public sources</strong><button type="button" class="wm-sources-close" aria-label="Close sources">×</button></header>
@@ -128,16 +116,16 @@
   <script src="/static/ira-globe.js?v=26"></script>
   <script src="/static/waters-gfx3d.js?v=4"></script>
   <script src="/static/waters-ride-world.js?v=4"></script>
-  <script src="/static/waters-ride.js?v=9"></script>
-  <script src="/static/waters-ride-observe.js?v=6"></script>
-  <script src="/static/waters-ride-play.js?v=4"></script>
-  <script src="/static/waters-ride-areas.js?v=2"></script>
+  <script src="/static/waters-ride.js?v=10"></script>
+  <script src="/static/waters-ride-observe.js?v=7"></script>
+  <script src="/static/waters-ride-play.js?v=5"></script>
+  <script src="/static/waters-ride-areas.js?v=3"></script>
   <script src="/static/waters-sim.js?v=2"></script>
-  <script src="/static/waters-areas.js?v=3"></script>
-  <script src="/static/waters-universe.js?v=11"></script>
+  <script src="/static/waters-areas.js?v=4"></script>
+  <script src="/static/waters-universe.js?v=12"></script>
   <script type="importmap">{"imports":{"three":"/static/vendor/three/three.module.min.js","three/addons/":"/static/vendor/three/addons/"}}</script>
   <script type="module" src="/static/waters-drink3d.js?v=5"></script>
-  <script src="/static/waters-machine.js?v=66"></script>
+  <script src="/static/waters-machine.js?v=67"></script>
   <script src="/static/attract.js?v=3"></script>
   <script src="/static/kiosk.js?v=2"></script>
 </body>
