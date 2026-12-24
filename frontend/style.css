@@ -3613,7 +3613,7 @@ body.wm-lock { overflow: hidden; }
 .wm-panel-body > :nth-child(3) { animation-delay: 0.1s; }
 .wm-panel-body > :nth-child(4) { animation-delay: 0.15s; }
 .wm-panel-body > :nth-child(n + 5) { animation-delay: 0.2s; }
-.wm.is-ride .wm-panel, .wm.is-ride .wm-theme-toggle, .wm.is-ride .wm-net { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+.wm.is-ride .wm-panel { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
 
 /* --- LC/MS ride: a full-screen film; the chrome is a whisper --- */
 .wr {
@@ -3715,107 +3715,9 @@ body.wm-lock { overflow: hidden; }
 .wm-sources ul { margin: 0; padding-left: 1rem; display: grid; gap: 0.45rem; }
 .wm-sources li span { color: #9fc0ff; font-size: 0.8rem; line-height: 1.4; }
 
-/* Corner brand-color toggle — scoped to What is Waters only */
-.wm-net {
-  position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
-  transition: opacity 0.45s ease;
-  background-image:
-    radial-gradient(circle at 18% 32%, rgba(0, 119, 187, 0.16) 0 1.5px, transparent 2px),
-    radial-gradient(circle at 42% 18%, rgba(0, 119, 187, 0.14) 0 1.4px, transparent 2px),
-    radial-gradient(circle at 68% 40%, rgba(0, 119, 187, 0.12) 0 1.6px, transparent 2.2px),
-    radial-gradient(circle at 78% 22%, rgba(0, 119, 187, 0.1) 0 1.3px, transparent 2px),
-    radial-gradient(circle at 30% 70%, rgba(0, 119, 187, 0.12) 0 1.5px, transparent 2px),
-    linear-gradient(115deg, transparent 48%, rgba(0, 119, 187, 0.07) 48.5%, transparent 49%),
-    linear-gradient(65deg, transparent 42%, rgba(0, 119, 187, 0.06) 42.5%, transparent 43%),
-    linear-gradient(25deg, transparent 55%, rgba(0, 119, 187, 0.05) 55.5%, transparent 56%);
-  background-size: 100% 100%;
-}
-.wm-theme-toggle {
-  position: absolute; left: 1.2rem; bottom: 1.2rem; z-index: 12;
-  display: inline-flex; align-items: center; gap: 0.55rem;
-  padding: 0.45rem 0.75rem 0.45rem 0.5rem; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(160, 190, 255, 0.28); background: rgba(8, 14, 36, 0.62);
-  color: #e8eeff; backdrop-filter: blur(10px);
-  font-family: "IBM Plex Mono", monospace !important; font-size: 0.68rem;
-  letter-spacing: 0.14em; text-transform: uppercase;
-  transition: background 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
-}
-.wm-theme-toggle:hover { border-color: rgba(96, 214, 255, 0.65); color: #fff; }
-.wm-theme-toggle:focus-visible { outline: 2px solid #60d6ff; outline-offset: 3px; }
-.wm-theme-toggle-swatch {
-  width: 1.35rem; height: 1.35rem; border-radius: 50%; flex: none;
-  background: linear-gradient(90deg, #ffffff 0%, #0077bb 100%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(0, 119, 187, 0.25);
-}
-.wm-theme-toggle-text { line-height: 1; }
-
-/* Waters corporate brand palette (toggle on) — What is Waters overlay only */
-.wm.is-brand {
-  --wm-brand: #0077bb;
-  --wm-brand-deep: #005f96;
-  --wm-brand-soft: #4aa3d4;
-  --wm-brand-mist: #d7ebf6;
-  --wm-brand-ink: #0a3a5c;
-  --wm-brand-muted: rgba(10, 58, 92, 0.68);
-  background: linear-gradient(90deg, #ffffff 0%, #b7d9ee 42%, #0077bb 100%);
-  color: var(--wm-brand-ink);
-}
-.wm.is-brand::after {
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, transparent 38%),
-    radial-gradient(ellipse at 70% 50%, transparent 40%, rgba(0, 70, 120, 0.22) 100%);
-}
-.wm.is-brand .wm-grain { opacity: 0.03; mix-blend-mode: multiply; }
-.wm.is-brand .wm-net { opacity: 1; }
-.wm.is-brand .wm-brand { color: rgba(10, 58, 92, 0.7); }
-.wm.is-brand .wm-brand strong { color: var(--wm-brand-deep); }
-.wm.is-brand .wm-brand span { color: var(--wm-brand); }
-.wm.is-brand .wm-src-btn,
-.wm.is-brand .wm-close {
-  background: rgba(255, 255, 255, 0.62); border-color: rgba(0, 119, 187, 0.3); color: var(--wm-brand-deep);
-}
-.wm.is-brand .wm-src-btn:hover,
-.wm.is-brand .wm-close:hover { border-color: var(--wm-brand); color: var(--wm-brand); background: #fff; }
-.wm.is-brand .wm-cta {
-  background: rgba(255, 255, 255, 0.55); border-color: rgba(0, 119, 187, 0.35); color: var(--wm-brand-deep);
-}
-.wm.is-brand .wm-cta:hover { border-color: var(--wm-brand); }
-.wm.is-brand .wm-cta.primary { background: var(--wm-brand); color: #fff; border-color: var(--wm-brand); }
-.wm.is-brand .wm-cta.primary:hover { background: var(--wm-brand-deep); border-color: var(--wm-brand-deep); }
-.wm.is-brand .wm-panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(231, 243, 250, 0.92));
-  border-color: rgba(0, 119, 187, 0.22);
-  box-shadow: 0 24px 60px rgba(0, 70, 120, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  color: var(--wm-brand-ink);
-}
-.wm.is-brand .wm-finale { color: var(--wm-brand-ink); }
-.wm.is-brand .wm-end-name { color: var(--wm-brand); }
-.wm.is-brand .wm-end-line { color: var(--wm-brand-deep); }
-.wm.is-brand .wm-end-sub { color: var(--wm-brand-muted); }
-.wm.is-brand .wm-replay { color: var(--wm-brand-muted); }
-.wm.is-brand .wm-replay:hover { color: var(--wm-brand); }
-.wm.is-brand .wm-sources {
-  background: rgba(255, 255, 255, 0.94); border-color: rgba(0, 119, 187, 0.22);
-  box-shadow: 0 18px 48px rgba(0, 70, 120, 0.16); color: var(--wm-brand-ink);
-}
-.wm.is-brand .wm-sources header button { color: var(--wm-brand-deep); }
-.wm.is-brand .wm-sources p { color: var(--wm-brand-muted); }
-.wm.is-brand .wm-sources li span { color: var(--wm-brand); }
-.wm.is-brand .wm-theme-toggle {
-  background: rgba(255, 255, 255, 0.82); border-color: rgba(0, 119, 187, 0.35); color: var(--wm-brand-deep);
-  box-shadow: 0 8px 24px rgba(0, 70, 120, 0.12);
-}
-.wm.is-brand .wm-theme-toggle[aria-pressed="true"] {
-  background: var(--wm-brand); border-color: var(--wm-brand); color: #fff;
-}
-.wm.is-brand .wm-theme-toggle:hover { border-color: var(--wm-brand-deep); }
-.wm.is-brand .wm-theme-toggle:focus-visible { outline-color: var(--wm-brand); }
-
 @media (max-width: 899px) {
   .wm-top { padding: 0.8rem 0.9rem; gap: 0.5rem; }
   .wm-brand { display: none; }
-  .wm-theme-toggle { left: 0.8rem; bottom: 0.8rem; padding: 0.4rem 0.65rem 0.4rem 0.42rem; }
   .wm-top-actions { flex: none; }
   .wm-src-btn { padding: 0.38rem 0.55rem; }
   .wm-panel { left: 0.7rem; right: 0.7rem; top: auto; bottom: 0.7rem; width: auto; max-height: 54vh; transform: translateY(26px); }
@@ -3843,7 +3745,7 @@ body.wm-lock { overflow: hidden; }
   position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 1; transition: opacity 0.9s ease, visibility 0s;
 }
 .wm:not(.is-opening) .wm-open { opacity: 0; visibility: hidden; transition: opacity 0.55s ease, visibility 0s 0.55s; }
-.wm.is-opening .wm-brand, .wm.is-opening .wm-src-btn, .wm.is-opening .wm-theme-toggle, .wm.is-opening .wm-net, .wm.is-opening .wm-panel { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+.wm.is-opening .wm-brand, .wm.is-opening .wm-src-btn, .wm.is-opening .wm-panel { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
 
 .wm-open-line {
   --k: 0; --r: 0; --x: 0;
@@ -4961,17 +4863,6 @@ sup.gr-ref:hover { background: var(--blue-600); color: #fff; }
 .wm-big-cards li { display: grid; gap: 0.35rem; align-content: start; padding: min(1.1rem, 1.9vh) 1.1rem; border-radius: 14px; border: 1px solid rgba(150, 190, 255, 0.16); border-top: 2px solid var(--c); background: rgba(10, 20, 52, 0.6); }
 .wm-big-cards i { display: none; }
 .wm-big-close { margin: 0; font-family: var(--wm-display); font-weight: 600; letter-spacing: -0.03em; font-size: clamp(1.4rem, min(2vw, 3.6vh), 2.2rem); line-height: 1.15; }
-.wm.is-brand .wm-panel h2.wm-big span, .wm.is-brand .wm-big-close { background-image: none; color: var(--wm-brand-deep); }
-.wm.is-brand .wm-panel h2.wm-big em, .wm.is-brand .wm-big-close em { background-image: none; color: var(--wm-brand); }
-.wm.is-brand :is(.wm-big-lead, .wm-big-step span, .wm-big-cards span) { color: var(--wm-brand-muted); }
-.wm.is-brand :is(.wm-big-step strong, .wm-big-cards strong) { color: var(--wm-brand-ink); }
-.wm.is-brand .wm-big-step b { color: var(--wm-brand); border-color: rgba(0, 119, 187, 0.45); }
-.wm.is-brand .wm-big-cards li { background: rgba(255, 255, 255, 0.7); }
-.wm.is-brand .wm-path li { color: rgba(10, 58, 92, 0.62); }
-.wm.is-brand .wm-path li:is(.is-on, .is-done) { color: var(--wm-brand-ink); }
-.wm.is-brand .wm-path i { background: rgba(0, 119, 187, 0.2); }
-.wm.is-brand .wm-path i::after { background: var(--wm-brand); }
-.wm.is-brand .wm-guide-back { background: rgba(255, 255, 255, 0.9); color: var(--wm-brand-deep); border-color: rgba(0, 119, 187, 0.35); }
 
 /* ---------- Explore the science: the overview, then one page per division ---------- */
 .wm-uni { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; }
@@ -5053,15 +4944,6 @@ sup.gr-ref:hover { background: var(--blue-600); color: #fff; }
   .wm-uni-copy, .wm-panel-body > * { animation: none; }
   .wm-uni-tile, .wm-path i::after { transition: none; }
 }
-.wm.is-brand :is(.wm-uni-head h2, .wm-uni-copy h2, .wm-uni-step h3) { color: var(--wm-brand-deep); }
-.wm.is-brand :is(.wm-uni-head p, .wm-uni-legend, .wm-uni-sub, .wm-uni-step p, .wm-uni-slider, .wm-uni-film small) { color: var(--wm-brand-muted); }
-.wm.is-brand .wm-uni-tag { color: var(--wm-brand-ink); }
-.wm.is-brand .wm-uni-step .wm-uni-try { color: var(--c); }
-.wm.is-brand .wm-uni-tile { background: linear-gradient(to top, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.55) 32%, rgba(255, 255, 255, 0) 58%); color: var(--wm-brand-ink); }
-.wm.is-brand :is(.wm-uni-step, .wm-uni-stepbtn) { background: rgba(255, 255, 255, 0.85); color: var(--wm-brand-ink); }
-.wm.is-brand .wm-uni-stepbtn:is(.is-on, .is-done) span { color: #fff; }
-.wm.is-brand .wm-uni-chips button { color: var(--wm-brand-ink); border-color: rgba(0, 119, 187, 0.35); }
-.wm.is-brand .wm-uni-film { background: rgba(255, 255, 255, 0.85); color: var(--wm-brand-ink); }
 
 /* ---------- Prologue scenes ---------- */
 .wm-open-scene {

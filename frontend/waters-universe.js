@@ -641,17 +641,14 @@
       ctx.clip();
       ctx.globalCompositeOperation = "source-over";
       if (ex > 0.01) {
-        if (S.brand) ctx.fillStyle = `rgba(235,245,252,${0.75 * ex * a})`;
-        else {
-          const bg = ctx.createLinearGradient(r.x, r.y, r.x + r.w * 0.4, r.y + r.h);
-          bg.addColorStop(0, `rgba(10,30,78,${0.94 * ex * a})`);
-          bg.addColorStop(0.55, `rgba(6,20,56,${0.94 * ex * a})`);
-          bg.addColorStop(1, `rgba(3,11,34,${0.94 * ex * a})`);
-          ctx.fillStyle = bg;
-        }
+        const bg = ctx.createLinearGradient(r.x, r.y, r.x + r.w * 0.4, r.y + r.h);
+        bg.addColorStop(0, `rgba(10,30,78,${0.94 * ex * a})`);
+        bg.addColorStop(0.55, `rgba(6,20,56,${0.94 * ex * a})`);
+        bg.addColorStop(1, `rgba(3,11,34,${0.94 * ex * a})`);
+        ctx.fillStyle = bg;
         ctx.fillRect(r.x, r.y, r.w, r.h);
       }
-      const wash = ex > 0.5 && !S.brand ? [70, 150, 255] : C[A.accent];
+      const wash = ex > 0.5 ? [70, 150, 255] : C[A.accent];
       const g = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, Math.max(r.w, r.h) * 0.7);
       g.addColorStop(0, rgba(wash, 0.16 * a));
       g.addColorStop(1, rgba(wash, 0));
