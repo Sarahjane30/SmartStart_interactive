@@ -950,105 +950,28 @@
     you: (P, a) => drawYou(P, a),
   };
 
-  /* ---------- opening: seeing is not the same as understanding ---------- */
+  /* ---------- prologue: a short film that plays by itself, then hands over to chapter 01 ---------- */
 
-  // Native scroll track 0..1. Each window is [fade in from, fully in, hold until, gone by].
+  // Times are in seconds. Each beat is [fade in from, fully in, hold until, gone by].
+  const FILM_END = 41;
   const OPEN_BEATS = {
-    see: [-1, 0, 0.029, 0.039],
-    understand: [0.043, 0.054, 0.075, 0.086],
-    medicine: [0.096, 0.107, 0.136, 0.146],
-    water: [0.15, 0.161, 0.187, 0.198],
-    food: [0.201, 0.212, 0.238, 0.249],
-    material: [0.253, 0.264, 0.29, 0.301],
-    appearance: [0.307, 0.318, 0.368, 0.378],
-    within: [0.389, 0.4, 0.425, 0.433],
-    identity: [0.435, 0.443, 0.457, 0.466],
-    observe: [0.471, 0.48, 0.493, 0.5],
-    separate: [0.501, 0.508, 0.521, 0.528],
-    analytical: [0.532, 0.541, 0.61, 0.62],
-    bio: [0.632, 0.642, 0.69, 0.7],
-    dx: [0.712, 0.722, 0.77, 0.78],
-    mat: [0.792, 0.802, 0.85, 0.86],
-    together: [0.872, 0.882, 0.893, 0.899],
-    benefits: [0.901, 0.907, 0.918, 0.924],
-    waters: [0.935, 0.95, 2, 3],
+    drink: [-1, 0, 17, 18.2],
+    within: [19.2, 20.2, 24.6, 25.6],
+    puzzle: [26, 27, 35, 36],
+    waters: [36.8, 37.8, 39.8, 40.6],
   };
-  // The timeline above was authored on [0, 1]; TL opens two gaps in it for the DOM interludes
-  // (the jigsaw before the divisions, then markets and PFAS before the Waters reveal).
-  const TL = (x) => (x < 0 || x > 1 ? x : (x + 0.12 + (x >= 0.53 ? 0.06 : 0) + (x >= 0.93 ? 0.07 : 0)) / 1.25);
-  Object.keys(OPEN_BEATS).forEach((k) => (OPEN_BEATS[k] = OPEN_BEATS[k].map(TL)));
-  Object.assign(OPEN_BEATS, {
-    see: [0.093, 0.101, TL(0.029), TL(0.039)],
-    pfas: [-1, 0, 0.075, 0.093],
-    puzzle: [0.521, 0.527, 0.562, 0.567],
-    markets: [0.889, 0.895, 0.937, 0.943],
-  });
-  // Shift everything after the prologue to make room for the drink → body → four-places story.
-  const SH = (y) => (y < 0 || y > 1 ? y : (y + 0.22) / 1.22);
-  Object.keys(OPEN_BEATS).forEach((k) => (OPEN_BEATS[k] = OPEN_BEATS[k].map(SH)));
-  OPEN_BEATS.pfas = [-1, 0, 0.232, 0.255];
-  // Scene starts for the progress rail; clicking a tick scrolls there.
-  const OPEN_CHAPTERS = [
-    ["You've met Waters", -1],
-    ["The globe", 0],
-    ["Everyday things", 0.107],
-    ["Appearance", 0.321],
-    ["The microscopic", 0.403],
-    ["The challenge", 0.482],
-    ["Analytical Sciences", 0.55],
-    ["Biosciences", 0.645],
-    ["Advanced Diagnostics", 0.725],
-    ["Materials Sciences", 0.805],
-    ["Four ways", 0.876],
-    ["Pioneering science", 0.901],
-    ["Waters", 0.935],
-  ]
-    .map(([n, at]) => [n, TL(at)])
-    .concat([
-      ["Separation", 0.521],
-      ["Problems that matter", 0.889],
-    ])
-    .map(([n, at]) => [n, SH(at)])
-    .concat([["Four places", 0.17]])
-    .sort((p, q) => p[1] - q[1]);
-  // One continuous particle timeline: each keyframe is a formation held over [a, b].
-  // Camera: `zoom`, horizontal offset `sx` (fraction of width) and vertical `sy` (fraction of height).
+  // The particles behind the words: each keyframe is a formation held over [a, b].
+  // Camera: `zoom` and vertical offset `sy` (fraction of height).
   const KF = [
-    { s: "globe", a: -1, b: 0.08, zoom: 2.75, sx: 0.2, sy: 0.02 },
-    { s: "tablet", a: 0.1035, b: 0.1392, zoom: 2.3, sx: 0.2, sy: 0.02 },
-    { s: "drop", a: 0.1585, b: 0.1906, zoom: 2.3, sx: -0.2, sy: 0.02 },
-    { s: "food", a: 0.2099, b: 0.242, zoom: 2.3, sx: 0.2, sy: 0.02 },
-    { s: "material", a: 0.2613, b: 0.2935, zoom: 2.15, sx: -0.2, sy: 0.02 },
-    { s: "lineup", a: 0.3156, b: 0.3749, zoom: 1.62, sx: 0, sy: -0.075 },
-    { s: "micro", a: 0.397, b: 0.4627, zoom: 1.72, sx: 0, sy: -0.06 },
-    { s: "mixture", a: 0.477, b: 0.5248, zoom: 1.9, sx: 0.17, sy: 0 },
-    { s: "separation", a: 0.5412, b: 0.6126, zoom: 1.56, sx: 0, sy: 0.17 },
-    { s: "bio", a: 0.642, b: 0.692, zoom: 1.56, sx: 0, sy: 0.17 },
-    { s: "dx", a: 0.722, b: 0.772, zoom: 1.66, sx: 0, sy: 0.12 },
-    { s: "mat", a: 0.802, b: 0.852, zoom: 1.66, sx: 0, sy: 0.12 },
-    { s: "quad", a: 0.882, b: 0.92, zoom: 1.62, sx: 0, sy: -0.075 },
-    { s: "core", a: 0.948, b: 2, zoom: 1.15, sx: 0, sy: -0.07 },
-  ]
-    .map((k) => ({ ...k, a: k.s === "globe" ? 0.098 : TL(k.a), b: TL(k.b) }))
-    .concat([
-      { s: "rest", a: -1, b: 0.086, zoom: 1.6, sx: 0, sy: 0 },
-      { s: "rest", a: 0.522, b: 0.566, zoom: 1.6, sx: 0, sy: 0 },
-      { s: "rest", a: 0.89, b: 0.942, zoom: 1.6, sx: 0, sy: 0 },
-    ])
-    .map((k) => ({ ...k, a: SH(k.a), b: SH(k.b) }))
-    .sort((p, q) => p.a - q.a);
-  const KI = Object.fromEntries(KF.map((k, i) => [k.s, i]));
-  const OBJ = ["tablet", "drop", "food", "material"];
-  const OBJ_LABEL = ["A medicine tablet", "A drop of water", "A food sample", "A material surface"];
+    { s: "rest", a: -1, b: 17.6, zoom: 1.6, sy: 0 },
+    { s: "micro", a: 20, b: 25, zoom: 1.72, sy: -0.06 },
+    { s: "rest", a: 26.6, b: 35.4, zoom: 1.6, sy: 0 },
+    { s: "core", a: 37.6, b: 100, zoom: 1.15, sy: -0.07 },
+  ];
   const OBJ_MOL = [0, 2, 1, 3];
   const MOL_NAME = ["Drug-like molecule", "Carbohydrate chain", "Water cluster", "Crystal lattice"];
   const MOL_FROM = ["Inside a medicine", "Inside water", "Inside food", "Inside a material"];
-  // Each shape has a different natural footprint; these bring all four to the same visual width in the lineup.
-  const OBJ_FIT = { tablet: 1, drop: 0.9, food: 0.78, material: 0.62 };
-  // Scale of each object when it has the screen to itself.
-  const SOLO_K = { tablet: 1.08, drop: 0.95, food: 0.86, material: 0.74 };
   const COMP = ["cyan", "violet", "mint", "blue"];
-  const DIVISIONS = ["Analytical Sciences", "Biosciences", "Advanced Diagnostics", "Materials Sciences"];
 
   const OPEN_DOTS = fib(720);
   const OPEN_N = OPEN_DOTS.length;
@@ -1056,9 +979,6 @@
   const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const win = (p, [a, b, c, d]) => (p <= a || p >= d ? 0 : p < b ? sm((p - a) / (b - a)) : p <= c ? 1 : 1 - sm((p - c) / (d - c)));
   const mixC = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
-  const rotX = ([x, y, z], a) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
-  const rotY = ([x, y, z], a) => [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)];
-  const rotZ = ([x, y, z], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z];
 
   const seeded = (() => {
     let s = 20240611;
@@ -1068,7 +988,6 @@
     };
   })();
   const OPEN_SEED = OPEN_DOTS.map(() => seeded());
-  const gauss = () => Math.sqrt(-2 * Math.log(seeded() + 1e-9)) * Math.cos(TAU * seeded());
   const ballJitter = (r) => [(seeded() - 0.5) * 2 * r, (seeded() - 0.5) * 2 * r, (seeded() - 0.5) * 2 * r];
 
   function recenter(M) {
@@ -1129,18 +1048,6 @@
     return [ring, chain, water, lattice].map(recenter);
   })();
 
-  // Small, generic analyte sketches for the separation scene — illustrative, never named.
-  const ANA = (() => {
-    const hex = (cx, cy) => Array.from({ length: 6 }, (_, i) => [cx + Math.cos(Math.PI / 6 + (i * TAU) / 6) * 0.24, cy + Math.sin(Math.PI / 6 + (i * TAU) / 6) * 0.24, 0]);
-    const cyc = (o) => Array.from({ length: 6 }, (_, i) => [o + i, o + ((i + 1) % 6)]);
-    const mk = (atoms, bonds) => recenter({ atoms: atoms.map(([p, k]) => ({ p, k })), bonds, hb: [] });
-    const phenol = mk([...hex(0, 0).map((p) => [p, "cyan"]), [[0, 0.5, 0], "violet"]], [...cyc(0), [1, 6]]);
-    const chainAtoms = Array.from({ length: 6 }, (_, i) => [[-0.36 + i * 0.13, i % 2 ? 0.07 : -0.07, 0], "cyan"]);
-    const chain = mk([...chainAtoms, [[0.46, 0.2, 0], "violet"]], [...Array.from({ length: 5 }, (_, i) => [i, i + 1]), [5, 6]]);
-    const fused = mk([...hex(-0.208, 0), ...hex(0.208, 0)].map((p) => [p, "cyan"]), [...cyc(0), ...cyc(6)]);
-    return [phenol, chain, MOLS[0], fused];
-  })();
-
   function allocParts(M) {
     const items = [
       ...M.atoms.map((a) => ({ w: a.k === "ice" ? 0.55 : 1, a })),
@@ -1161,209 +1068,13 @@
     return parts.sort((p, q) => q.local[1] - p.local[1]);
   }
   const MOL_PARTS = MOLS.map(allocParts);
-  const ANA_PARTS = ANA.map(allocParts);
 
-  const tear = (d, s) => {
-    const t = Math.acos(clamp(d[1], -1, 1));
-    const az = Math.atan2(d[2], d[0]);
-    const r = Math.sin(t) * Math.pow(Math.sin(t / 2), 0.9) * 1.05 * s;
-    return [Math.cos(az) * r, (Math.cos(t) * 1.15 + 0.05) * s, Math.sin(az) * r];
-  };
-  // Everyday objects, sampled as particle surfaces in their own local frame.
-  const SHAPES = {
-    tablet: OPEN_DOTS.map(() => {
-      const u = seeded();
-      const th = seeded() * TAU;
-      if (u < 0.52) {
-        const r = Math.sqrt(seeded()) * 0.94;
-        let x = Math.cos(th) * r;
-        if (Math.abs(x) < 0.05) x = Math.sign(x || 1) * (0.05 + seeded() * 0.02);
-        return [x, 0.17 + 0.05 * (1 - r * r), Math.sin(th) * r];
-      }
-      if (u < 0.64) {
-        const r = Math.sqrt(seeded()) * 0.94;
-        return [Math.cos(th) * r, -0.17 - 0.05 * (1 - r * r), Math.sin(th) * r];
-      }
-      const y = (seeded() - 0.5) * 0.34;
-      const r = 1 - 0.07 * ((2 * Math.abs(y)) / 0.34) ** 2;
-      return [Math.cos(th) * r, y, Math.sin(th) * r];
-    }),
-    drop: OPEN_DOTS.map((d, i) => (seeded() < 0.1 ? tear(OPEN_DOTS[(i * 37) % OPEN_N], 0.3 + seeded() * 0.5) : tear(d, 1))),
-    food: OPEN_DOTS.map(([x, y, z]) => {
-      let Y = y * 0.62;
-      if (Y > 0 && Math.abs(z) < 0.18) Y *= 0.5 + Math.abs(z) * 2.7;
-      return [x * 1.25, Y, z * 0.64];
-    }),
-    material: OPEN_DOTS.map((d, i) => {
-      if (i < 576) return [((i % 24) / 23) * 2 - 1, 0.04, (Math.floor(i / 24) / 23) * 2 - 1];
-      const e = i % 4;
-      const t = seeded() * 2 - 1;
-      const y = (seeded() - 0.5) * 0.09;
-      return e === 0 ? [t, y, 1.02] : e === 1 ? [t, y, -1.02] : e === 2 ? [1.02, y, t] : [-1.02, y, t];
-    }),
-  };
-
-  // Liquid chromatography in miniature: components move at different speeds, broaden, and elute in turn.
-  const SEP = { X0: -2.05, XD: 1.05, Y0: 0.72, T0: -2.05, T1: 2.05, YT: -0.55, speed: [1, 0.74, 0.55, 0.42] };
-  const SEP_K = 1 / (0.86 * SEP.speed[3]);
-  const SEP_PEAK = SEP.speed.map((v) => {
-    const t = 1 / (SEP_K * v);
-    const sig = 0.05 + 0.12 * t;
-    return { t, x: lerp(SEP.T0, SEP.T1, t), sig, h: 0.075 / sig };
-  });
-  const SEP_JIT = OPEN_DOTS.map(() => [gauss(), seeded() - 0.5]);
-  // A conical (Erlenmeyer) flask: flat base at B, body tapering to the shoulder S, neck up to T, liquid to L.
-  const VIAL = { WB: 0.8, WN: 0.17, B: -0.98, S: 0.5, L: 0.18, T: 1.06 };
-  const flaskHalf = (y) => (y >= VIAL.S ? VIAL.WN : VIAL.WB - ((VIAL.WB - VIAL.WN) * (y - VIAL.B)) / (VIAL.S - VIAL.B));
-  const VIAL_POS = OPEN_DOTS.map(() => {
-    for (;;) {
-      const y = lerp(VIAL.B + 0.05, VIAL.L - 0.05, seeded());
-      if (seeded() * VIAL.WB > flaskHalf(y)) continue;
-      return [(seeded() * 2 - 1) * flaskHalf(y) * 0.78, y, (seeded() - 0.5) * 0.2];
-    }
-  });
-
-  // Biosciences, flow cytometry: cells pass a laser in single file and each measurement lands on a dot plot.
-  const FLOW = { X0: -2.05, XL: 0.2, X1: 1.75, Y0: 0.72, R: 0.13, V: 4, PX0: -1.45, PX1: 1.45, PY0: -0.62, PY1: 0.26 };
-  const FLOW_CELLS = 18;
-  const FLOW_M = 16;
-  const FLOW_POPC = ["cyan", "violet", "mint"];
-  const FLOW_POP = [
-    { u: 0.2, v: 0.24, su: 0.06, sv: 0.075, name: "Cell type A" },
-    { u: 0.72, v: 0.28, su: 0.075, sv: 0.065, name: "Cell type B" },
-    { u: 0.58, v: 0.76, su: 0.065, sv: 0.06, name: "Cell type C" },
-  ];
-  const flowCellT = (c) => 0.05 + (0.8 * c) / (FLOW_CELLS - 1);
-  const flowCellX = (c, T) => FLOW.XL + (T - flowCellT(c)) * FLOW.V;
-  const FLOW_EVT = OPEN_DOTS.map((_, i) => {
-    const pop = i % 3;
-    const P = FLOW_POP[pop];
-    return { pop, u: clamp(P.u + gauss() * P.su, 0.03, 0.97), v: clamp(P.v + gauss() * P.sv, 0.04, 0.96), t: 0.08 + seeded() * 0.76 };
-  });
-
-  // Advanced Diagnostics, microbiology: bacteria multiply in a culture bottle until the growth signal crosses a threshold.
-  const CULT = { BX: -1.4, BY: -0.08, LIQ: 0.16, GX0: -0.4, GX1: 2.0, GY0: -0.55, GY1: 0.42, thr: 0.3, n: 120 };
-  const cultL = (t) => 1 / (1 + Math.exp(-(t - 0.46) * 11));
-  const cultGrow = (t) => (cultL(clamp(t, 0, 1)) - cultL(0)) / (cultL(1) - cultL(0));
-  const CULT_POS = (() => {
-    let lo = 0;
-    let hi = 1;
-    for (let n = 0; n < 30; n += 1) {
-      const m = (lo + hi) / 2;
-      if (cultGrow(m) < CULT.thr) lo = m;
-      else hi = m;
-    }
-    return lo;
-  })();
-  const CULT_BUG = Array.from({ length: CULT.n }, () => ({
-    x: (seeded() - 0.5) * 0.56,
-    y: lerp(-0.44, CULT.LIQ - 0.05, seeded()),
-    ang: seeded() * Math.PI,
-    ph: seeded() * TAU,
-  }));
-
-  // Materials Sciences, thermal analysis: a crystalline sample is heated until it softens, then melts.
-  const THERM = { SX: -1.4, PAN: -0.3, GX0: -0.4, GX1: 2.0, GY0: -0.55, GY1: 0.42, tg: 0.3, tm: 0.64 };
-  const thermFlow = (t) => 0.06 + 0.05 * t + 0.1 * sm((t - THERM.tg + 0.03) / 0.06) + 0.62 * Math.exp(-((t - THERM.tm) ** 2) / (2 * 0.032 * 0.032));
-  const THERM_LAT = OPEN_DOTS.map((_, i) => {
-    const a = i % 12;
-    const b = Math.floor(i / 12) % 6;
-    const c = Math.floor(i / 72);
-    return { p: [(a - 5.5) * 0.068, (b - 2.5) * 0.068, (c - 4.5) * 0.068], odd: (a + b + c) % 2 };
-  });
-  const THERM_LIQ = OPEN_DOTS.map(() => {
-    const r = Math.sqrt(seeded()) * 0.56;
-    const th = seeded() * TAU;
-    return [Math.cos(th) * r, 0.03 + (1 - r / 0.56) * 0.12 * seeded(), Math.sin(th) * r * 0.45];
-  });
-
-  function quadLocal(g, j, i) {
-    if (g === 0) return MOL_PARTS[0][j].local.map((v) => v * 0.42);
-    if (g === 3) return MOL_PARTS[3][j].local.map((v) => v * 0.45);
-    if (g === 1) {
-      if (j < 140) {
-        const a = (j / 140) * TAU;
-        return [Math.cos(a) * 0.26, Math.sin(a) * 0.26, OPEN_DOTS[i][2] * 0.03];
-      }
-      return OPEN_DOTS[i].map((v) => v * 0.08);
-    }
-    const x = lerp(-0.25, 0.25, (j % 45) / 44);
-    const a = Math.floor(j / 45) * (TAU / 4) + x * 4;
-    const r = 0.075 * Math.sqrt(Math.max(0, 1 - (x / 0.27) ** 8));
-    return [x, Math.cos(a) * r, Math.sin(a) * r];
-  }
-
-  const coarse = window.matchMedia("(hover: none)").matches;
-  const OP = {
-    v: 0,
-    ptrT: -9,
-    lx: 0,
-    ly: 0,
-    lensOn: false,
-    moved: 0,
-    flash: [-9, -9, -9, -9],
-    shock: false,
-    ripples: [],
-    molA: 0,
-    spinV: 0,
-    drag: null,
-    quietUntil: 0,
-    dir: 1,
-    p: 0,
-    target: 0,
-    age: 0,
-    idle: 0,
-    hold: 0,
-    after: 0,
-    sep: 0,
-    st: { A: 0, B: 0, e: 0 },
-    cs: 1,
-    sn: 0,
-    touching: false,
-    hits: [],
-    hover: null,
-    pin: null,
-    tilt: [0, 0],
-    landed: false,
-    tiltOf: { tablet: [0, 0], drop: [0, 0], food: [0, 0], material: [0, 0] },
-    mag: [0, 0, 0, 0],
-    stir: 0,
-  };
+  const OP = { p: 0, age: 0, after: 0, quietUntil: 0, shock: false, ripples: [], st: { A: 0, B: 0, e: 0 } };
   const opEls = {
     box: $(".wm-open"),
     lines: [...root.querySelectorAll(".wm-open [data-beat]")],
-    cue: $(".wm-open-cue"),
-    bar: $(".wm-open-progress i"),
-    rail: $(".wm-open-progress"),
-    scroll: $(".wm-open-scroll"),
-    note: $(".wm-open-note"),
   };
 
-  // What hovering (or clicking) an inspectable element explains. Deliberately generic and accurate.
-  const OPEN_NOTES = {
-    tablet: ["Medicine", "Most of a tablet is filler. The active ingredient can be a small fraction of its weight."],
-    drop: ["Water", "Clear water can still carry dissolved minerals and trace contaminants you cannot see."],
-    food: ["Food", "A grain has layers (bran, endosperm and germ), each with a different chemistry."],
-    material: ["Materials", "A surface that looks flawless can hide microscopic defects that change how it performs."],
-    "mol-0": ["A drug-like molecule", "Illustrative ring-based structure. Small structural changes can change how a medicine behaves."],
-    "mol-2": ["Water, hydrogen-bonded", "Dashed lines are hydrogen bonds: weak attractions holding neighbouring water molecules together."],
-    "mol-1": ["A carbohydrate chain", "Sugar units link into chains. Their length and branching shape texture and nutrition."],
-    "mol-3": ["A crystal lattice", "Atoms repeat in an ordered pattern. Defects in that order change strength and behaviour."],
-    vial: ["A real sample", "Most samples are mixtures. Drag inside the vial to stir it; its components stay mixed until they are separated."],
-    sample: ["Sample injection", "A small volume of the mixture is injected into a flowing liquid, the mobile phase."],
-    column: ["The column", "Packed with tiny particles. Each component sticks to them by a different amount, so each travels at its own speed."],
-    detector: ["The detector", "Measures each component as it leaves the column and turns it into an electrical signal."],
-    cells: ["Cells in single file", "A narrow stream of fluid lines the cells up so they pass the laser one at a time, thousands every second."],
-    laser: ["Laser and detectors", "Each cell scatters the laser light, and fluorescent markers attached to it glow. Detectors measure both, cell by cell."],
-    plot: ["Every dot is one cell", "Cells carrying similar markers cluster together, so different cell types can be counted and compared."],
-    bottle: ["A culture bottle", "A patient's blood sample goes into a bottle of nutrients. If bacteria are present, they multiply."],
-    growth: ["Watching for growth", "The instrument checks the bottle continuously. As microbes grow, a signal it can measure rises."],
-    positive: ["A positive result", "Once the signal crosses the threshold, the bottle is flagged so the lab can identify the organism and test which antibiotics work."],
-    specimen: ["A material sample", "A few milligrams are heated at a controlled rate. Its atoms vibrate more as it warms, until its ordered structure gives way."],
-    glass: ["Softening", "A step in the curve: the material changes from rigid to rubbery without melting. Where that happens shapes how it can be used."],
-    melt: ["Melting", "The peak is where the ordered structure breaks down and the material absorbs extra heat. Its position and size help characterise it."],
-    peak: ["A peak", "Each peak is one separated component. When it appears (retention time) helps identify it; its area relates to how much is present."],
-  };
   function splitWords(el) {
     let i = 0;
     const walk = (node) => {
@@ -1388,8 +1099,7 @@
   }
   opEls.lines.forEach((el) => splitWords(el.classList.contains("wm-open-scene") ? el.querySelector(".wm-scene-h") : el));
 
-  // Jigsaw interlude: one pile that sorts itself into four colour groups as the visitor scrolls.
-  // The 00 prologue: a person drinks, the H2O follows the water into the body, the camera follows
+  // The drink scene: a person drinks, the H2O follows the water into the body, the camera follows
   // the molecules, and they fan out into the four everyday places Waters' science reaches.
   const DRINK = (() => {
     const scene = $(".wm-drink");
@@ -1408,7 +1118,6 @@
     let S0 = 0;
     let raf = 0;
     let dpr = 1;
-    let mounted = false;
     function molecule(x, y, rot, sc, a) {
       ctx.globalAlpha = a;
       const o = 4.4 * sc;
@@ -1429,10 +1138,6 @@
     function draw(now) {
       const s = S0;
       const t = reduce ? 0 : now / 1000;
-      if (!mounted && window.watersDrink3D) {
-        window.watersDrink3D.mount(stage);
-        mounted = true;
-      }
       window.watersDrink3D?.set(s, now);
       const box = cv.getBoundingClientRect();
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1469,22 +1174,16 @@
       draw(now);
       if (!reduce) raf = requestAnimationFrame(loop);
     }
-    scene.querySelectorAll(".wm-dk-row button").forEach((b) =>
-      b.addEventListener("click", () => {
-        const W2 = OPEN_BEATS[b.dataset.go];
-        if (!W2) return;
-        opEls.scroll?.scrollTo({ top: (W2[1] + 0.004) * scrollMax(), behavior: reduce ? "auto" : "smooth" });
-        opEls.scroll?.focus({ preventScroll: true });
-      })
-    );
+    // Fetched while the front page is up, so she is ready when the film starts.
+    window.addEventListener("load", () => window.watersDrink3D?.mount(stage));
     return (s) => {
       S0 = s;
-      scene.classList.toggle("is-live", s > 0.64);
       if (reduce) draw(performance.now());
       else if (!raf) raf = requestAnimationFrame(loop);
     };
   })();
 
+  // One pile that sorts itself into four colour groups.
   const JIGSAW = (() => {
     const svg = $(".wm-sep-svg");
     if (!svg) return null;
@@ -1528,31 +1227,10 @@
   })();
 
   function openLayout() {
-    if (S.narrow) {
-      return {
-        lp: [
-          [-0.74, 0.78, 0],
-          [0.74, 0.78, 0],
-          [-0.74, -0.7, 0],
-          [0.74, -0.7, 0],
-        ],
-        lk: 0.42,
-        ms: 0.82,
-        sx: 0.98,
-        qr: 0.92,
-        qy: 1.15,
-      };
-    }
-    // Desktop: four objects sit as a centered band; narrower aspect ratios shrink the row so it never clips.
+    if (S.narrow) return { lp: [-0.74, 0.74, -0.74, 0.74].map((x, i) => [x, i < 2 ? 0.78 : -0.7, 0]), ms: 0.82 };
+    // Four molecules sit as a centered band; narrower aspect ratios shrink the row so it never clips.
     const fit = clamp(S.w / S.h / 1.7, 0.72, 1);
-    return {
-      lp: [-2.25, -0.75, 0.75, 2.25].map((x) => [x * fit, 0.3, 0]),
-      lk: 0.6 * fit,
-      ms: 1.22 * fit,
-      sx: 1.12 * fit,
-      qr: 1.62,
-      qy: 0.46,
-    };
+    return { lp: [-2.25, -0.75, 0.75, 2.25].map((x) => [x * fit, 0.3, 0]), ms: 1.22 * fit };
   }
 
   function stageAt(p) {
@@ -1563,40 +1241,10 @@
     }
     return { A: KF.length - 1, B: KF.length - 1, e: 0 };
   }
-  const localT = (k) => {
-    const K = KF[k];
-    return clamp((OP.p - (K.a + 0.004)) / (K.b - K.a - 0.004), 0, 1);
-  };
-  const weightOf = (k) => {
+  const weightOf = (name) => {
     const { A, B, e } = OP.st;
-    return (A === k ? 1 - e : 0) + (B === k && A !== k ? e : 0);
+    return (KF[A].s === name ? 1 - e : 0) + (B !== A && KF[B].s === name ? e : 0);
   };
-
-  function objPoint(name, p, k, pos) {
-    const t = reduce ? 0 : S.t;
-    let q;
-    if (name === "tablet") q = rotX(rotZ(rotY(p, t * 0.3 + OP.molA), 0.3 + Math.sin(t * 0.4) * 0.08), 0.42);
-    else if (name === "drop") q = rotY(p, t * 0.2 + OP.molA);
-    else if (name === "food") q = rotX(rotZ(rotY(p, t * 0.25 + OP.molA), 0.35), 0.45);
-    else q = rotX(rotY(p, 0.62 + OP.molA * 0.6 + Math.sin(t * 0.2) * 0.12), 0.95);
-    const tl = OP.tiltOf[name];
-    if (tl && (tl[0] || tl[1])) q = rotX(rotY(q, tl[0]), tl[1]);
-    return { w: [pos[0] + q[0] * k, pos[1] + q[1] * k, pos[2] + q[2] * k], depth: q[2] };
-  }
-
-  function objLook(name, p, seed) {
-    const t = reduce ? 0 : S.t;
-    if (name === "drop") {
-      const glint = p[0] < -0.25 && p[1] > 0.1 ? 1.8 : 1;
-      return { col: mixC(C.cyan, C.ice, 0.55), a: (Math.hypot(p[0], p[2]) < 0.5 && Math.abs(p[1]) < 0.6 ? 0.5 : 1) * glint };
-    }
-    if (name === "material") {
-      const sweep = Math.sin(t * 0.6) * 1.5;
-      return { col: mixC(C.steel, C.ice, 0.5), a: 1 + 1.6 * Math.exp(-((p[0] + p[2] * 0.7 - sweep) ** 2) / 0.04) };
-    }
-    if (name === "food") return { col: mixC(C.mint, C.ice, 0.72), a: 1 };
-    return { col: seed < 0.08 ? mixC(C.cyan, C.ice, 0.5) : C.ice, a: 1 };
-  }
 
   function molLocal(M, local, g, k) {
     let [x, y, z] = local;
@@ -1605,227 +1253,65 @@
       const s = Math.sin(M.tilt);
       [y, z] = [y * c - z * s, y * s + z * c];
     }
-    const a = (reduce ? 0 : S.t * 0.22 * (g % 2 ? -1 : 1)) + g * 0.9 + OP.molA;
+    const a = (reduce ? 0 : S.t * 0.22 * (g % 2 ? -1 : 1)) + g * 0.9;
     const c = Math.cos(a);
     const s = Math.sin(a);
     return [(x * c - z * s) * k, y * k, (x * s + z * c) * k];
   }
 
-  function sepBand(g, T) {
-    const len = SEP.XD - SEP.X0;
-    const d = T * SEP_K * SEP.speed[g] * len;
-    return { cx: SEP.X0 + d, bw: 0.03 + 0.08 * Math.min(1, d / len), past: d - len, len };
-  }
-  const sepTop = (g) => [SEP_PEAK[g].x, SEP.YT + SEP_PEAK[g].h + 0.2, 0];
-
   function formAt(k, i, L) {
     const seed = OPEN_SEED[i];
-    const g = i % 4;
-    const j = (i - g) / 4;
-    const live = reduce ? 0 : 1;
-    const t = reduce ? 0 : S.t;
     const s = KF[k].s;
-    if (s === "globe") {
-      const d = OPEN_DOTS[i];
-      const br = 1 + 0.018 * Math.sin(S.t * 0.9 + seed * TAU) * live;
-      return {
-        w: [br * (d[0] * OP.cs - d[2] * OP.sn), br * d[1], br * (d[0] * OP.sn + d[2] * OP.cs)],
-        col: seed < 0.1 ? C.cyan : seed > 0.94 ? C.violet : C.ice,
-        size: seed < 0.1 ? 0.016 : 0.011,
-        a: 1,
-        globe: true,
-      };
-    }
-    if (OBJ.includes(s)) {
-      const p = SHAPES[s][i];
-      const o = objPoint(s, p, SOLO_K[s], [0, 0.08, 0]);
-      const look = objLook(s, p, seed);
-      return { w: o.w, col: look.col, size: 0.011, a: look.a * (0.4 + 0.6 * clamp((o.depth + 1) / 2, 0, 1)) };
-    }
-    if (s === "lineup") {
-      const name = OBJ[g];
-      const p = SHAPES[name][i];
-      const o = objPoint(name, p, L.lk * OBJ_FIT[name], L.lp[g]);
-      const look = objLook(name, p, seed);
-      return { w: o.w, col: look.col, size: 0.013, a: look.a * (0.45 + 0.55 * clamp((o.depth + 1) / 2, 0, 1)) };
-    }
     if (s === "micro") {
-      const part = MOL_PARTS[OBJ_MOL[g]][j];
-      const mk = 1 + 0.28 * OP.mag[g];
+      const g = i % 4;
+      const part = MOL_PARTS[OBJ_MOL[g]][(i - g) / 4];
       return {
-        w: add(L.lp[g], molLocal(MOLS[OBJ_MOL[g]], part.local, g, L.ms * mk)),
+        w: add(L.lp[g], molLocal(MOLS[OBJ_MOL[g]], part.local, g, L.ms)),
         col: mixC(C[COMP[g]], C[part.col], 0.35),
-        size: (part.atom ? 0.015 : 0.0095) * (1 + 0.15 * OP.mag[g]),
-        a: 1 + 0.5 * OP.mag[g],
-      };
-    }
-    if (s === "mixture") {
-      const v = VIAL_POS[i];
-      const ph = seed * TAU + OP.stir * (0.6 + seed * 0.8) + t * 0.35;
-      const y = clamp(v[1] + Math.cos(ph * 0.8 + seed * 40) * 0.03, VIAL.B + 0.05, VIAL.L - 0.04);
-      const lim = flaskHalf(y) * 0.8;
-      return {
-        w: [clamp(v[0] + Math.sin(ph) * 0.05, -lim, lim), y, v[2]],
-        col: C[COMP[g]],
-        size: 0.012,
+        size: part.atom ? 0.015 : 0.0095,
         a: 1,
       };
-    }
-    if (s === "separation") {
-      const T = localT(k);
-      const B = sepBand(g, T);
-      const [bx, by] = SEP_JIT[i];
-      if (B.past <= 0) return { w: [(B.cx + bx * B.bw) * L.sx, SEP.Y0 + by * 0.2, 0], col: C[COMP[g]], size: 0.011, a: 1 };
-      const u = ease(clamp(B.past / (B.len * 0.35), 0, 1));
-      const top = sepTop(g);
-      const mol = molLocal(ANA[g], ANA_PARTS[g][j].local, g, 0.34);
-      const end = [(top[0] + mol[0]) * L.sx, top[1] + mol[1], mol[2]];
-      return { w: bez([SEP.XD * L.sx + 0.12, SEP.Y0, 0], [end[0], SEP.Y0, 0], end, u), col: C[COMP[g]], size: 0.011, a: 1 };
-    }
-    if (s === "bio") {
-      const T = localT(k);
-      if (i < FLOW_CELLS * FLOW_M) {
-        const c = i % FLOW_CELLS;
-        const m = (i - c) / FLOW_CELLS;
-        const x = flowCellX(c, T);
-        const pop = c % 3;
-        const ang = (m / 12) * TAU + t * 0.6 + c;
-        const rr = m < 12 ? 0.068 : 0.022 + 0.012 * seed;
-        const ax = m < 12 ? ang : seed * TAU * 5 + t;
-        const vis = sm((x - FLOW.X0 - 0.05) / 0.2) * (1 - sm((x - FLOW.X1 + 0.25) / 0.2));
-        const read = x > FLOW.XL ? 1 : 0;
-        return {
-          w: [x * L.sx + Math.cos(ax) * rr, FLOW.Y0 + Math.sin(ax) * rr * 0.9, 0],
-          col: read ? C[FLOW_POPC[pop]] : mixC(C.ice, C[FLOW_POPC[pop]], 0.2),
-          size: m < 12 ? 0.011 : 0.013,
-          a: vis * (read ? 1.25 : 0.8),
-        };
-      }
-      const ev = FLOW_EVT[i];
-      const u = ease(clamp((T - ev.t) / 0.07, 0, 1));
-      const from = [FLOW.XL * L.sx, FLOW.Y0 - FLOW.R, 0];
-      const to = [lerp(FLOW.PX0, FLOW.PX1, ev.u) * L.sx, lerp(FLOW.PY0, FLOW.PY1, ev.v), 0];
-      return { w: bez(from, [lerp(from[0], to[0], 0.2), to[1] + 0.25, 0], to, u), col: C[FLOW_POPC[ev.pop]], size: 0.0105, a: T > ev.t ? sm(u * 3) : 0 };
-    }
-    if (s === "dx") {
-      const T = localT(k);
-      const b = i % CULT.n;
-      const m = (i - b) / CULT.n;
-      const count = 3 + (CULT.n - 3) * cultGrow(T);
-      const vis = clamp(count - b, 0, 1);
-      const B = CULT_BUG[b];
-      const P0 = CULT_BUG[b >> 1];
-      const grown = ease(clamp((count - b) / 5, 0, 1));
-      const bx = lerp(P0.x, B.x, grown) + Math.sin(t * 0.3 + B.ph) * 0.02;
-      const by = lerp(P0.y, B.y, grown) + Math.cos(t * 0.25 + B.ph) * 0.015;
-      const ang = B.ang + Math.sin(t * 0.2 + B.ph) * 0.3;
-      const off = (m / 5 - 0.5) * 0.07;
-      return {
-        w: [CULT.BX * L.sx + bx + Math.cos(ang) * off, CULT.BY + by + Math.sin(ang) * off, (seed - 0.5) * 0.1],
-        col: seed < 0.2 ? mixC(C.mint, C.cyan, 0.6) : C.mint,
-        size: 0.0125,
-        a: vis * (0.9 + 0.3 * Math.sin(t * 2 + B.ph)),
-      };
-    }
-    if (s === "mat") {
-      const T = localT(k);
-      const lat = THERM_LAT[i];
-      const amp = (0.003 + 0.02 * T) * live;
-      const jit = [Math.sin(t * 9 + seed * 90) * amp, Math.cos(t * 8 + seed * 70) * amp, Math.sin(t * 7 + seed * 50) * amp];
-      const melt = sm((T - THERM.tm + 0.06 - seed * 0.1) / 0.1);
-      const solid = add(rotX(rotY(lat.p, 0.62 + t * 0.05), 0.38), [0, 0.25, 0]);
-      const lq = THERM_LIQ[i];
-      const liquid = [lq[0] + Math.sin(t * 0.5 + seed * 20) * 0.03, lq[1], lq[2] + Math.cos(t * 0.4 + seed * 30) * 0.02];
-      const q = mix(solid, liquid, melt);
-      return {
-        w: [THERM.SX * L.sx + q[0] + jit[0], THERM.PAN + q[1] + jit[1], q[2] + jit[2]],
-        col: mixC(lat.odd ? C.violet : C.blue, C.ice, 0.15 + 0.25 * T),
-        size: 0.0115,
-        a: 1,
-      };
-    }
-    if (s === "quad") {
-      const c = add(L.lp[g], [0, Math.sin(t * 0.6 + g * 1.4) * 0.03, 0]);
-      const ql = quadLocal(g, j, i);
-      const q = g === 1 ? rotZ(rotX(ql, 0.35), t * 0.4) : g === 2 ? rotZ(rotX(ql, t * 1.2), 0.5) : rotY(ql, t * 0.4 + g);
-      return { w: add(c, q.map((v) => v * 1.65)), col: C[COMP[g]], size: 0.012, a: 1 };
     }
     const d = OPEN_DOTS[i];
     if (s === "rest") {
       const sp = 3.4 + seed * 1.6;
-      const dr = t * 0.03 + seed * TAU;
+      const dr = (reduce ? 0 : S.t * 0.03) + seed * TAU;
       return { w: [d[0] * sp + Math.sin(dr) * 0.05, d[1] * sp * 0.6, d[2] * sp], col: C.ice, size: 0.008, a: 0.16 };
     }
     return { w: [d[0] * 0.14, d[1] * 0.14, d[2] * 0.14], col: C.cyan, size: 0.01, a: 1 };
   }
 
-  function startOpening(at = 0) {
+  function startOpening() {
     S.opening = true;
     resize();
-    Object.assign(OP, { dir: 1, p: 0, target: 0, age: 0, idle: 0, hold: 0, after: 0, sep: 0, touching: false, shock: false });
-    OP.st = stageAt(0);
+    Object.assign(OP, { p: 0, age: 0, after: 0, shock: false, ripples: [], st: stageAt(0) });
     applyPalette(false);
     root.classList.remove("is-brand");
     root.classList.add("is-opening");
     els.intro.classList.add("is-gone");
-    OP.ripples = [];
-    OP.flash = [-9, -9, -9, -9];
-    OP.lensOn = false;
-    OP.moved = 0;
-    OP.drag = null;
-    OP.spinV = 0;
-    OP.hover = OP.pin = null;
-    OP.hits = [];
-    OP.landed = false;
-    OP.v = 0;
-    if (at > 0) {
-      OP.p = OP.target = at;
-      OP.age = 4;
-      OP.dir = -1;
-      OP.st = stageAt(at);
-    } else {
-      S.zoom = S.narrow ? 1.55 : 1.4;
-      S.shift = S.narrow ? 0 : S.w * 0.24;
-      S.cam = [0, 0, 0];
-      S.hud = 0.3;
-    }
-    setScrollProgress(at);
-    opEls.scroll?.focus({ preventScroll: true });
-    opEls.lines.concat([opEls.cue]).forEach((el) => {
-      if (el) el._k = -1;
-    });
+    S.zoom = 1.4;
+    S.shift = 0;
+    S.cam = [0, 0, 0];
+    S.hud = 0.3;
+    opEls.lines.forEach((el) => (el._k = -1));
+    root.focus({ preventScroll: true });
   }
 
-  function scrollMax() {
-    const s = opEls.scroll;
-    return s ? Math.max(1, s.scrollHeight - s.clientHeight) : 1;
-  }
-  function setScrollProgress(at) {
-    if (opEls.scroll) opEls.scroll.scrollTop = clamp(at, 0, 1) * scrollMax();
-  }
-  function readScrollProgress() {
-    return opEls.scroll ? clamp(opEls.scroll.scrollTop / scrollMax(), 0, 1) : OP.target;
-  }
-
-  // `land` is the natural end of the story: the camera hands over to chapter 01 instead of the landing card.
+  // `land` is the natural end of the film: the camera hands over to chapter 01 instead of the landing card.
   function endOpening(land = false) {
     if (!S.opening) return;
     S.opening = false;
     resize();
-    OP.after = OP.st.B === KI.core ? 1 : 0.4;
+    OP.after = land ? 1 : 0.4;
     root.classList.remove("is-opening");
     setBrandTheme(S.brand);
     S.assemble = land ? 0.55 : 0;
     S.intro = true;
     S.wheelAcc = 0;
     OP.quietUntil = performance.now() + (land ? 900 : 2200);
-    OP.hover = OP.pin = null;
+    S.touchY = null;
     setHint();
-    if (land) {
-      goStep(0);
-      OP.landed = true;
-      return;
-    }
+    if (land) return goStep(0);
     setTimeout(() => {
       if (!S.open || S.opening || !S.intro) return;
       els.intro.classList.remove("is-gone");
@@ -1833,107 +1319,38 @@
     }, 650);
   }
 
-  function hitById(id) {
-    return OP.hits.find((h) => h.id === id);
-  }
-
   function tickOpening(dt) {
     OP.age += dt;
-    if (!OP.drag) {
-      S.globeSpin += OP.spinV;
-      OP.molA += OP.spinV;
-      OP.stir += OP.spinV * 2.5;
-      OP.spinV *= Math.pow(0.05, dt);
-    }
     OP.ripples.forEach((r) => (r.t += dt));
     OP.ripples = OP.ripples.filter((r) => r.t < 1.8);
-    OP.target = readScrollProgress();
-    if (reduce) {
-      OP.p = lerp(OP.p, OP.target, Math.min(1, dt * 14));
-      OP.v = 0;
-    } else {
-      // A critically damped spring instead of a plain lerp: each wheel notch eases in as well as out,
-      // so the scene glides rather than lurching at the start of every scroll step.
-      const w = 7.5;
-      const h = Math.min(dt, 1 / 30);
-      for (let i = 0; i < 2; i += 1) {
-        OP.v += (w * w * (OP.target - OP.p) - 2 * w * OP.v) * (h / 2);
-        OP.p += OP.v * (h / 2);
-      }
-    }
-    if (Math.abs(OP.p - OP.target) < 1e-4 && Math.abs(OP.v) < 1e-3) {
-      OP.p = OP.target;
-      OP.v = 0;
-    }
+    // Hold the first frame until the character has loaded, but never leave a visitor waiting for her.
+    const loading = !window.watersDrink3D || window.watersDrink3D.loading;
+    if (loading && OP.p === 0 && OP.age < 6) return;
+    OP.p += dt;
     OP.st = stageAt(OP.p);
-    OP.sep = sm((OP.p - SH(TL(0.457))) / (SH(TL(0.486)) - SH(TL(0.457))));
-    if (OP.pin && !hitById(OP.pin)) OP.pin = null;
-    const focus = OP.hover || OP.pin;
-    const kt = Math.min(1, dt * 6);
-    OBJ.forEach((name) => {
-      const tl = OP.tiltOf[name];
-      const h = focus === name && !reduce ? hitById(name) : null;
-      const tx = h && S.px > -999 ? clamp((S.px - h.cx) / h.r, -1, 1) * 0.55 : 0;
-      const ty = h && S.py > -999 ? clamp((S.py - h.cy) / h.r, -1, 1) * 0.35 : 0;
-      tl[0] = lerp(tl[0], tx, kt);
-      tl[1] = lerp(tl[1], ty, kt);
-    });
-    OBJ_MOL.forEach((m, g) => (OP.mag[g] = lerp(OP.mag[g], focus === `mol-${m}` ? 1 : 0, kt)));
-    if (OP.target >= 0.999 && OP.p > 0.997) endOpening(true);
+    if (OP.p >= FILM_END) endOpening(true);
   }
 
-  // The prologue globe is sized to a safe frame: below the header, right of the headline, left of the progress rail.
-  function globeFrame() {
-    const top = 92;
-    const bottom = 84;
-    const x0 = S.w * 0.43;
-    const x1 = S.w - Math.max(120, S.w * 0.09);
-    const r = Math.max(60, Math.min((S.h - top - bottom) / 2, (x1 - x0) / 2));
-    return { r, cx: (x0 + x1) / 2, cy: (top + S.h - bottom) / 2 };
-  }
-
-  // Each keyframe's camera, plus slow movement while the visitor scrolls through it.
-  function kfCamera(k) {
-    const K = KF[k];
-    const t = sm(localT(k));
-    if (S.narrow) return { zoom: K.s === "core" ? 0.78 : K.zoom * 1.85, sx: 0, sy: -0.04 };
-    if (K.s === "globe") {
-      const g = globeFrame();
-      return { zoom: (g.r / S.unit / 1.06) * lerp(1, 1.06, t), sx: (g.cx - S.w / 2) / S.w, sy: (g.cy - S.h / 2) / S.h };
-    }
-    if (K.s === "core") {
-      const out = sm((OP.p - SH(TL(0.975))) / (1 - SH(TL(0.975))));
-      return { zoom: lerp(K.zoom, 1, out), sx: 0, sy: lerp(K.sy, 0, out) };
-    }
-    if (OBJ.includes(K.s)) return { zoom: K.zoom * (1 + 0.07 * t), sx: K.sx * (1 - 0.06 * t), sy: K.sy };
-    if (K.s === "lineup") return { zoom: K.zoom * (1 - 0.03 * t), sx: 0, sy: K.sy };
-    return { zoom: K.zoom, sx: K.sx, sy: K.sy };
+  function kfCamera(K) {
+    if (S.narrow) return { zoom: K.s === "core" ? 0.78 : K.zoom * 1.85, sy: -0.04 };
+    if (K.s !== "core") return K;
+    // Ease to chapter 01's framing as the film ends.
+    const out = sm((OP.p - FILM_END + 1.4) / 1.4);
+    return { zoom: lerp(K.zoom, 1, out), sy: lerp(K.sy, 0, out) };
   }
 
   function openingCamera() {
     const { A, B, e } = OP.st;
     const fly = reduce ? 1 : ease(OP.age / 3.2);
-    const ee = sm(e);
-    const a = kfCamera(A);
-    const b = A === B ? a : kfCamera(B);
-    // The globe-to-tablet handover dives through the surface rather than cross-fading.
-    const dive = A === KI.globe && B === KI.tablet && !reduce ? Math.sin(Math.PI * ee) * 0.9 : 0;
-    return {
-      cam: [0, 0, 0],
-      zoom: lerp(a.zoom, b.zoom, ee) * lerp(0.82, 1, fly) * (1 + dive),
-      shift: S.w * lerp(a.sx, b.sx, ee) * (1 - dive * 0.5),
-      shiftY: S.h * lerp(a.sy, b.sy, ee),
-    };
-  }
-
-  function openLabelSize(mult = 1) {
-    return Math.round(clamp(S.unit * 0.115 * mult, S.narrow ? 12 : 14, S.narrow ? 16 : 20));
+    const a = kfCamera(KF[A]);
+    const b = kfCamera(KF[B]);
+    return { cam: [0, 0, 0], zoom: lerp(a.zoom, b.zoom, e) * lerp(0.82, 1, fly), shift: 0, shiftY: S.h * lerp(a.sy, b.sy, e) };
   }
 
   function canvasLabel(text, x, y, a, opts = {}) {
     if (a <= 0.01) return;
     ctx.globalCompositeOperation = "source-over";
-    const size = opts.size || openLabelSize(opts.scale || 1);
+    const size = opts.size;
     ctx.font = opts.sans ? `${opts.weight || 500} ${size}px 'Instrument Sans', system-ui, sans-serif` : `${opts.weight || 500} ${size}px 'IBM Plex Mono', monospace`;
     ctx.textAlign = opts.align || "center";
     ctx.textBaseline = "middle";
@@ -1972,567 +1389,14 @@
     M.atoms.forEach((atom, i) => glow(pts[i].x, pts[i].y, 0.08 * pts[i].s * k, C[atom.k], 0.26 * a));
   }
 
-  function convexHull(pts) {
-    const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    if (P.length < 3) return P;
-    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const lo = [];
-    for (const p of P) {
-      while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
-      lo.push(p);
-    }
-    const up = [];
-    for (let i = P.length - 1; i >= 0; i -= 1) {
-      const p = P[i];
-      while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop();
-      up.push(p);
-    }
-    return lo.slice(0, -1).concat(up.slice(0, -1));
-  }
-
-  // The object's silhouette on screen: the convex hull of its own projected surface samples.
-  function objectHull(name, k, pos) {
-    const pts = [];
-    const src = SHAPES[name];
-    for (let i = 0; i < src.length; i += 3) {
-      const q = project(objPoint(name, src[i], k, pos).w);
-      pts.push([q.x, q.y]);
-    }
-    const hull = convexHull(pts);
-    const c = project(pos);
-    let r = 1;
-    hull.forEach(([x, y]) => (r = Math.max(r, Math.hypot(x - c.x, y - c.y))));
-    const scaled = (f, oy = 0) => hull.map(([x, y]) => [c.x + (x - c.x) * f, c.y + oy + (y - c.y) * f]);
-    return { pts: hull, cx: c.x, cy: c.y, r, s: c.s, scaled };
-  }
-
-  function pathOf(pts) {
-    ctx.beginPath();
-    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-  }
-
-  // A lit body under the particles, so each object reads as a thing rather than a cloud of dots.
-  function drawObjectBody(name, H, a, clipX = -Infinity, k = 1, pos = [0, 0, 0]) {
-    if (a <= 0.01) return;
-    const { cx, cy, r } = H;
-    const t = reduce ? 0 : S.t;
-    ctx.save();
-    if (clipX > -Infinity) {
-      ctx.beginPath();
-      ctx.rect(clipX, 0, S.w - clipX, S.h);
-      ctx.clip();
-    }
-    ctx.globalCompositeOperation = "source-over";
-    pathOf(H.pts);
-    const body = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    const tone = { tablet: [C.ice, C.blue], drop: [C.cyan, C.blue], food: [C.mint, C.blue], material: [C.steel, C.violet] }[name];
-    body.addColorStop(0, rgba(tone[0], (name === "drop" ? 0.2 : 0.3) * a));
-    body.addColorStop(0.55, rgba(mixC(tone[0], tone[1], 0.6), 0.12 * a));
-    body.addColorStop(1, rgba(tone[1], 0.05 * a));
-    ctx.fillStyle = rgba([5, 10, 30], 0.55 * a);
-    ctx.fill();
-    ctx.fillStyle = body;
-    ctx.fill();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.save();
-    pathOf(H.pts);
-    ctx.clip();
-    const hx = cx - r * 0.38;
-    const hy = cy - r * 0.42;
-    const hl = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 0.95);
-    hl.addColorStop(0, rgba(C.ice, 0.32 * a));
-    hl.addColorStop(1, rgba(C.ice, 0));
-    ctx.fillStyle = hl;
-    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    if (name === "tablet") {
-      const face = [];
-      for (let j = 0; j < 48; j += 1) {
-        const q = project(objPoint("tablet", [Math.cos((j / 48) * TAU) * 0.94, 0.2, Math.sin((j / 48) * TAU) * 0.94], k, pos).w);
-        face.push([q.x, q.y]);
-      }
-      pathOf(face);
-      const fg = ctx.createLinearGradient(cx - r, cy - r, cx + r * 0.6, cy + r * 0.6);
-      fg.addColorStop(0, rgba(C.ice, 0.3 * a));
-      fg.addColorStop(1, rgba(C.ice, 0.04 * a));
-      ctx.fillStyle = fg;
-      ctx.fill();
-      ctx.strokeStyle = rgba(C.ice, 0.5 * a);
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-      const s0 = project(objPoint("tablet", [0, 0.23, -0.9], k, pos).w);
-      const s1 = project(objPoint("tablet", [0, 0.23, 0.9], k, pos).w);
-      ctx.strokeStyle = rgba(C.ice, 0.45 * a);
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(s0.x, s0.y);
-      ctx.lineTo(s1.x, s1.y);
-      ctx.stroke();
-    } else if (name === "drop") {
-      ctx.strokeStyle = rgba(C.ice, 0.35 * a);
-      ctx.lineWidth = Math.max(1.5, r * 0.018);
-      ctx.beginPath();
-      ctx.arc(cx - r * 0.02, cy + r * 0.2, r * 0.55, Math.PI * 1.0, Math.PI * 1.3);
-      ctx.stroke();
-      const ca = ctx.createRadialGradient(cx + r * 0.12, cy + r * 0.38, 0, cx + r * 0.12, cy + r * 0.38, r * 0.5);
-      ca.addColorStop(0, rgba(C.cyan, 0.28 * a));
-      ca.addColorStop(1, rgba(C.cyan, 0));
-      ctx.fillStyle = ca;
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    } else if (name === "food") {
-      [
-        [0.8, C.mint, 0.42],
-        [0.52, C.ice, 0.3],
-      ].forEach(([f, col, al]) => {
-        pathOf(H.scaled(f, r * (1 - f) * 0.12));
-        ctx.strokeStyle = rgba(col, al * a);
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-      });
-      glow(cx + r * 0.32, cy + r * 0.1, r * 0.22, C.mint, 0.35 * a);
-    } else if (name === "material") {
-      const sweep = lerp(-1.2, 1.2, (sm(localT(KI.material)) + Math.sin(t * 0.35) * 0.08 + 1) % 1);
-      const lx = cx + sweep * r;
-      const rake = ctx.createLinearGradient(lx - r * 0.3, cy - r, lx + r * 0.3, cy + r);
-      rake.addColorStop(0, rgba(C.ice, 0));
-      rake.addColorStop(0.5, rgba(C.ice, 0.3 * a));
-      rake.addColorStop(1, rgba(C.ice, 0));
-      ctx.fillStyle = rake;
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-      ctx.strokeStyle = rgba(C.ice, 0.08 * a);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let g = -6; g <= 6; g += 1) {
-        const a0 = project(objPoint("material", [-1, 0.05, g / 6.5], k, pos).w);
-        const a1 = project(objPoint("material", [1, 0.05, g / 6.5], k, pos).w);
-        ctx.moveTo(a0.x, a0.y);
-        ctx.lineTo(a1.x, a1.y);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-    pathOf(H.pts);
-    const rim = name === "material" ? C.violet : C.cyan;
-    ctx.strokeStyle = rgba(rim, 0.12 * a);
-    ctx.lineWidth = 7;
-    ctx.stroke();
-    ctx.strokeStyle = rgba(rim, 0.55 * a);
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
-    ctx.globalCompositeOperation = "lighter";
-  }
-
-  function drawVial(a) {
-    if (a <= 0.01) return;
-    const P = (x, y) => project([x, y, 0]);
-    const { WB, WN, B, S, L, T } = VIAL;
-    const lip = P(-WN, T), lipR = P(WN, T), shL = P(-WN, S), shR = P(WN, S);
-    const bl = P(-WB, B), br = P(WB, B);
-    const k = (br.x - bl.x) * 0.06;
-    const glass = () => {
-      ctx.beginPath();
-      ctx.moveTo(lip.x, lip.y);
-      ctx.lineTo(shL.x, shL.y);
-      ctx.lineTo(bl.x + k * 0.4, bl.y - k);
-      ctx.quadraticCurveTo(bl.x, bl.y, bl.x + k, bl.y);
-      ctx.lineTo(br.x - k, br.y);
-      ctx.quadraticCurveTo(br.x, br.y, br.x - k * 0.4, br.y - k);
-      ctx.lineTo(shR.x, shR.y);
-      ctx.lineTo(lipR.x, lipR.y);
-    };
-    ctx.globalCompositeOperation = "source-over";
-    const halo = ctx.createRadialGradient((bl.x + br.x) / 2, bl.y - k * 3, 0, (bl.x + br.x) / 2, bl.y - k * 3, (br.x - bl.x) * 0.9);
-    halo.addColorStop(0, rgba(C.blue, 0.16 * a));
-    halo.addColorStop(1, rgba(C.blue, 0));
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc((bl.x + br.x) / 2, bl.y - k * 3, (br.x - bl.x) * 0.9, 0, TAU);
-    ctx.fill();
-    glass();
-    ctx.closePath();
-    const fill = ctx.createLinearGradient(bl.x, 0, br.x, 0);
-    fill.addColorStop(0, rgba(C.ice, 0.12 * a));
-    fill.addColorStop(0.35, rgba(C.blue, 0.04 * a));
-    fill.addColorStop(0.85, rgba(C.ice, 0.14 * a));
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.globalCompositeOperation = "lighter";
-    const hl = flaskHalf(L);
-    const lq = P(-hl, L), lr = P(hl, L);
-    ctx.save();
-    glass();
-    ctx.closePath();
-    ctx.clip();
-    const liq = ctx.createLinearGradient(0, lq.y, 0, bl.y);
-    liq.addColorStop(0, rgba(C.blue, 0.22 * a));
-    liq.addColorStop(1, rgba(C.violet, 0.16 * a));
-    ctx.fillStyle = liq;
-    ctx.fillRect(bl.x - 4, lq.y, br.x - bl.x + 8, bl.y - lq.y + 4);
-    ctx.restore();
-    ctx.strokeStyle = rgba(C.cyan, 0.65 * a);
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.ellipse((lq.x + lr.x) / 2, lq.y, (lr.x - lq.x) / 2, 7, 0, 0, TAU);
-    ctx.stroke();
-    ctx.strokeStyle = rgba(C.ice, 0.6 * a);
-    ctx.lineWidth = 2.2;
-    glass();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse((lip.x + lipR.x) / 2, lip.y, (lipR.x - lip.x) / 2 + 6, 5, 0, 0, TAU);
-    ctx.stroke();
-  }
-
-  const sceneT = (k) => (OP.st.A === k || OP.st.B === k ? localT(k) : 0);
-
-  // Axes shared by the division diagrams: y label at the top of the axis, x label under its end.
-  function plotAxes(p0, p1, top, yl, xl, a, annot) {
-    ctx.strokeStyle = rgba(C.ice, 0.32 * a);
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(p0.x, top.y);
-    ctx.lineTo(p0.x, p0.y);
-    ctx.lineTo(p1.x, p1.y);
-    ctx.stroke();
-    canvasLabel(xl, p1.x, p1.y + annot * 1.1, 0.75 * a, { sans: true, size: annot - 1, align: "end" });
-    canvasLabel(yl, p0.x + 10, top.y, 0.75 * a, { sans: true, size: annot - 1, align: "start" });
-  }
-
-  function leader(text, x, yText, yTo, a, annot, col = C.ice) {
-    canvasLabel(text, x, yText, 0.9 * a, { sans: true, size: annot, weight: 600, col });
-    ctx.strokeStyle = rgba(col, 0.35 * a);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, yText + annot * 0.75);
-    ctx.lineTo(x, yTo - 5);
-    ctx.stroke();
-  }
-
-  function drawFlow(L, a, annot, lit) {
-    if (a <= 0.01) return;
-    const T = sceneT(KI.bio);
-    const P = (x, y) => project([x * L.sx, y, 0]);
-    const c0 = P(FLOW.X0, FLOW.Y0 + FLOW.R);
-    const c1 = P(FLOW.X1, FLOW.Y0 - FLOW.R);
-    const rr = (c1.y - c0.y) / 2;
-    const tube = () => {
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(c0.x, c0.y, c1.x - c0.x, c1.y - c0.y, rr);
-      else ctx.rect(c0.x, c0.y, c1.x - c0.x, c1.y - c0.y);
-    };
-    ctx.globalCompositeOperation = "source-over";
-    tube();
-    ctx.fillStyle = `rgba(5, 10, 30, ${0.6 * a})`;
-    ctx.fill();
-    ctx.globalCompositeOperation = "lighter";
-    tube();
-    ctx.strokeStyle = rgba(C.ice, (0.4 + 0.4 * lit("cells")) * a);
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    const labelY = c0.y - annot * 2.1;
-    const lz = P(FLOW.XL, FLOW.Y0);
-    const det0 = P(FLOW.XL - 0.17, FLOW.Y0 - FLOW.R - 0.07);
-    const det1 = P(FLOW.XL + 0.17, FLOW.Y0 - FLOW.R - 0.2);
-    let hot = 0;
-    let hotPop = 0;
-    for (let c = 0; c < FLOW_CELLS; c += 1) {
-      const h = Math.max(0, 1 - Math.abs(flowCellX(c, T) - FLOW.XL) / 0.09);
-      if (h > hot) {
-        hot = h;
-        hotPop = c % 3;
-      }
-    }
-    const beam = ctx.createLinearGradient(0, labelY, 0, det0.y);
-    beam.addColorStop(0, rgba(C.violet, 0.15 * a));
-    beam.addColorStop(0.6, rgba(C.violet, (0.75 + 0.25 * lit("laser")) * a));
-    beam.addColorStop(1, rgba(C.violet, 0.3 * a));
-    ctx.strokeStyle = beam;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(lz.x, labelY + annot * 0.75);
-    ctx.lineTo(lz.x, det0.y);
-    ctx.stroke();
-    glow(lz.x, lz.y, rr * 1.6, C.violet, 0.35 * a);
-    if (hot > 0) glow(lz.x, lz.y, rr * (1.6 + hot * 2.2), C[FLOW_POPC[hotPop]], 0.85 * hot * a);
-    ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = `rgba(5, 10, 30, ${0.6 * a})`;
-    ctx.fillRect(det0.x, det0.y, det1.x - det0.x, det1.y - det0.y);
-    ctx.globalCompositeOperation = "lighter";
-    ctx.strokeStyle = rgba(C.cyan, (0.45 + 0.5 * hot) * a);
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(det0.x, det0.y, det1.x - det0.x, det1.y - det0.y);
-    canvasLabel("Laser", lz.x, labelY, 0.9 * a, { sans: true, size: annot, weight: 600, col: mixC(C.ice, C.violet, 0.5) });
-    leader("Cells, in single file", P(FLOW.X0 + 0.75, 0).x, labelY, c0.y, a, annot);
-
-    const p0 = P(FLOW.PX0, FLOW.PY0);
-    const p1 = P(FLOW.PX1, FLOW.PY0);
-    const top = P(FLOW.PX0, FLOW.PY1);
-    plotAxes(p0, p1, top, "Marker 2", "Marker 1 →", a, annot);
-    const gw = sm((T - 0.55) / 0.2) * a;
-    if (gw > 0.01) {
-      FLOW_POP.forEach((pop, g) => {
-        const c = P(lerp(FLOW.PX0, FLOW.PX1, pop.u), lerp(FLOW.PY0, FLOW.PY1, pop.v));
-        const rx = pop.su * 2.4 * (p1.x - p0.x);
-        const ry = pop.sv * 2.4 * (p0.y - top.y);
-        ctx.strokeStyle = rgba(C[FLOW_POPC[g]], (0.55 + 0.3 * lit("plot")) * gw);
-        ctx.setLineDash([3, 5]);
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.ellipse(c.x, c.y, rx, ry, 0, 0, TAU);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        canvasLabel(pop.name, c.x + rx + 10, c.y - ry * 0.7, 0.9 * gw, { sans: true, size: annot - 1, weight: 600, align: "start", col: mixC(C.ice, C[FLOW_POPC[g]], 0.5) });
-      });
-    }
-    OP.hits.push(
-      { id: "cells", cx: (c0.x + lz.x) / 2 - rr, cy: lz.y, rx: (lz.x - c0.x) / 2 - rr, ry: rr * 1.6, r: rr, slot: "tr" },
-      { id: "laser", cx: lz.x, cy: (lz.y + det1.y) / 2, rx: Math.max(30, det1.x - det0.x), ry: (det1.y - lz.y) / 2 + rr, r: rr, slot: "tr" },
-      { id: "plot", cx: (p0.x + p1.x) / 2, cy: (p0.y + top.y) / 2, rx: (p1.x - p0.x) / 2, ry: (p0.y - top.y) / 2, r: 40, slot: "tr" }
-    );
-  }
-
-  function drawCulture(L, a, annot, lit) {
-    if (a <= 0.01) return;
-    const T = sceneT(KI.dx);
-    const g = cultGrow(T);
-    const bx = CULT.BX * L.sx;
-    const Q = (x, y) => project([bx + x, CULT.BY + y, 0]);
-    const outline = () => {
-      const pts = [
-        [-0.11, 0.56],
-        [-0.11, 0.44],
-        [-0.34, 0.28],
-        [-0.34, -0.44],
-        [-0.28, -0.5],
-        [0.28, -0.5],
-        [0.34, -0.44],
-        [0.34, 0.28],
-        [0.11, 0.44],
-        [0.11, 0.56],
-      ].map(([x, y]) => Q(x, y));
-      ctx.beginPath();
-      pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
-    };
-    ctx.globalCompositeOperation = "source-over";
-    outline();
-    ctx.closePath();
-    ctx.fillStyle = `rgba(5, 10, 30, ${0.55 * a})`;
-    ctx.fill();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.save();
-    outline();
-    ctx.closePath();
-    ctx.clip();
-    const lq = Q(0, CULT.LIQ);
-    const bot = Q(0, -0.5);
-    const liq = ctx.createLinearGradient(0, lq.y, 0, bot.y);
-    liq.addColorStop(0, rgba(C.blue, (0.14 + 0.12 * g) * a));
-    liq.addColorStop(1, rgba(C.mint, (0.06 + 0.16 * g) * a));
-    ctx.fillStyle = liq;
-    const l0 = Q(-0.4, CULT.LIQ);
-    const l1 = Q(0.4, -0.52);
-    ctx.fillRect(l0.x, l0.y, l1.x - l0.x, l1.y - l0.y);
-    ctx.restore();
-    const s0 = Q(-0.34, CULT.LIQ);
-    const s1 = Q(0.34, CULT.LIQ);
-    ctx.strokeStyle = rgba(C.cyan, 0.55 * a);
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(s0.x, s0.y);
-    ctx.lineTo(s1.x, s1.y);
-    ctx.stroke();
-    outline();
-    ctx.strokeStyle = rgba(C.ice, (0.5 + 0.35 * lit("bottle")) * a);
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
-    const k0 = Q(-0.14, 0.68);
-    const k1 = Q(0.14, 0.56);
-    ctx.strokeStyle = rgba(C.violet, 0.7 * a);
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(k0.x, k0.y, k1.x - k0.x, k1.y - k0.y);
-    canvasLabel("Patient sample, in culture", bot.x, bot.y + annot * 1.4, 0.85 * a, { sans: true, size: annot, weight: 600 });
-    const mid = Q(0, 0);
-    OP.hits.push({ id: "bottle", cx: mid.x, cy: mid.y, rx: (s1.x - s0.x) / 2 + 8, ry: (bot.y - k0.y) / 2 + 8, r: 40, slot: "tr" });
-
-    const P = (x, y) => project([x * L.sx, y, 0]);
-    const yOf = (v) => lerp(CULT.GY0 + 0.04, CULT.GY1 - 0.08, v);
-    const p0 = P(CULT.GX0, CULT.GY0);
-    const p1 = P(CULT.GX1, CULT.GY0);
-    const top = P(CULT.GX0, CULT.GY1);
-    plotAxes(p0, p1, top, "Growth signal", "Time →", a, annot);
-    const t0 = P(CULT.GX0, yOf(CULT.thr));
-    const t1 = P(CULT.GX1, yOf(CULT.thr));
-    ctx.strokeStyle = rgba(C.violet, (0.55 + 0.3 * lit("positive")) * a);
-    ctx.setLineDash([5, 6]);
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(t0.x, t0.y);
-    ctx.lineTo(t1.x, t1.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    canvasLabel("Detection threshold", t1.x, t1.y - annot * 0.8, 0.7 * a, { sans: true, size: annot - 1, align: "end", col: mixC(C.ice, C.violet, 0.5) });
-    const trace = [];
-    for (let u = 0; u <= T + 1e-6; u += 1 / 200) trace.push(P(lerp(CULT.GX0, CULT.GX1, u), yOf(cultGrow(u))));
-    if (trace.length > 1) {
-      strokePts(trace, C.mint, 0.95 * a, 2.2);
-      const tip = trace[trace.length - 1];
-      if (T < 0.999) glow(tip.x, tip.y, 0.14 * tip.s, C.mint, 0.9 * a);
-    }
-    OP.hits.push({ id: "growth", cx: (p0.x + p1.x) / 2, cy: (p0.y + top.y) / 2 + 20, rx: (p1.x - p0.x) / 2, ry: (p0.y - top.y) / 2 - 20, r: 40, slot: "tr" });
-    const pw = sm((T - CULT_POS) / 0.06) * a;
-    if (pw > 0.01) {
-      const c = P(lerp(CULT.GX0, CULT.GX1, CULT_POS), yOf(CULT.thr));
-      const ring = 1 - clamp((T - CULT_POS) / 0.12, 0, 1);
-      glow(c.x, c.y, 0.2 * c.s * (1 + ring), C.violet, 0.9 * pw);
-      ctx.strokeStyle = rgba(C.ice, 0.8 * pw);
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, 9 + ring * 18, 0, TAU);
-      ctx.stroke();
-      canvasLabel("Positive: microbes detected", c.x - 26, c.y - annot * 2.4, pw, { sans: true, size: annot, weight: 600, align: "end", col: C.ice });
-      OP.hits.push({ id: "positive", cx: c.x, cy: c.y, r: 28, slot: "tr" });
-    }
-    const iw = sm((T - 0.72) / 0.14) * a;
-    canvasLabel("Next: identify the organism and the antibiotics that work", p1.x, top.y - annot * 1.5, 0.8 * iw, { sans: true, size: annot - 1, align: "end", col: C.cyan });
-  }
-
-  function drawThermal(L, a, annot, lit) {
-    if (a <= 0.01) return;
-    const T = sceneT(KI.mat);
-    const sx = THERM.SX * L.sx;
-    const Q = (x, y) => project([sx + x, THERM.PAN + y, 0]);
-    const heat = 0.15 + 0.6 * T;
-    const h0 = Q(-0.58, -0.12);
-    const h1 = Q(0.58, -0.2);
-    ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = `rgba(5, 10, 30, ${0.6 * a})`;
-    ctx.fillRect(h0.x, h0.y, h1.x - h0.x, h1.y - h0.y);
-    ctx.globalCompositeOperation = "lighter";
-    const hg = ctx.createLinearGradient(h0.x, 0, h1.x, 0);
-    hg.addColorStop(0, rgba(C.violet, 0.1 * a));
-    hg.addColorStop(0.5, rgba(C.violet, heat * a));
-    hg.addColorStop(1, rgba(C.violet, 0.1 * a));
-    ctx.strokeStyle = hg;
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(h0.x, h0.y, h1.x - h0.x, h1.y - h0.y);
-    const hc = Q(0, -0.16);
-    glow(hc.x, hc.y, 0.7 * hc.s, C.violet, heat * 0.45 * a);
-    const pan = [
-      [-0.56, 0.02],
-      [-0.5, -0.06],
-      [0.5, -0.06],
-      [0.56, 0.02],
-    ].map(([x, y]) => Q(x, y));
-    ctx.strokeStyle = rgba(C.ice, 0.6 * a);
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    pan.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
-    ctx.stroke();
-    canvasLabel("Heated at a steady rate", hc.x, h1.y + annot * 1.3, 0.85 * a, { sans: true, size: annot, weight: 600 });
-    const tb0 = Q(0.78, 0.04);
-    const tb1 = Q(0.78, 0.66);
-    ctx.strokeStyle = rgba(C.ice, 0.3 * a);
-    ctx.lineWidth = 6;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(tb0.x, tb0.y);
-    ctx.lineTo(tb1.x, tb1.y);
-    ctx.stroke();
-    ctx.strokeStyle = rgba(C.violet, 0.9 * a);
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(tb0.x, tb0.y);
-    ctx.lineTo(tb0.x, lerp(tb0.y, tb1.y, 0.08 + 0.92 * T));
-    ctx.stroke();
-    ctx.lineCap = "butt";
-    const sc = Q(0, 0.25);
-    OP.hits.push({ id: "specimen", cx: sc.x, cy: sc.y, r: 0.5 * sc.s, rx: 0.55 * sc.s, ry: 0.35 * sc.s, slot: "tr" });
-
-    const P = (x, y) => project([x * L.sx, y, 0]);
-    const lo = thermFlow(0);
-    const hi = thermFlow(THERM.tm);
-    const yOf = (v) => lerp(THERM.GY0 + 0.06, THERM.GY1 - 0.1, (v - lo) / (hi - lo));
-    const p0 = P(THERM.GX0, THERM.GY0);
-    const p1 = P(THERM.GX1, THERM.GY0);
-    const top = P(THERM.GX0, THERM.GY1);
-    plotAxes(p0, p1, top, "Heat flow", "Temperature →", a, annot);
-    const trace = [];
-    for (let u = 0; u <= T + 1e-6; u += 1 / 240) trace.push(P(lerp(THERM.GX0, THERM.GX1, u), yOf(thermFlow(u))));
-    if (trace.length > 1) {
-      strokePts(trace, C.violet, 0.95 * a, 2.2);
-      const tip = trace[trace.length - 1];
-      if (T < 0.999) glow(tip.x, tip.y, 0.14 * tip.s, C.violet, 0.9 * a);
-    }
-    const mark = (id, at, v, text) => {
-      const w = sm((T - at - 0.03) / 0.06) * a;
-      if (w <= 0.01) return;
-      const q = P(lerp(THERM.GX0, THERM.GX1, at), yOf(v));
-      ctx.strokeStyle = rgba(C.ice, (0.35 + 0.4 * lit(id)) * w);
-      ctx.setLineDash([3, 4]);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(q.x, q.y - 12);
-      ctx.lineTo(q.x, p0.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      canvasLabel(text, q.x, q.y - 12 - annot * 0.8, 0.9 * w, { sans: true, size: annot - 1, weight: 600, col: C.ice });
-      OP.hits.push({ id, cx: q.x, cy: (q.y + p0.y) / 2, rx: 34, ry: (p0.y - q.y) / 2 + 14, r: 30, slot: "tr" });
-    };
-    mark("glass", THERM.tg, thermFlow(THERM.tg + 0.06), "Softens");
-    mark("melt", THERM.tm, hi, "Melts");
-  }
-
   function drawOpening() {
     const { A, B, e } = OP.st;
     const L = openLayout();
-    OP.hits = [];
     const appear = reduce ? 1 : ease(OP.age / 2.2);
     const live = reduce ? 0 : 1;
-    const globeW = weightOf(KI.globe);
-    const R = drawGlobe([0, 0, 0], appear * globeW, 1 / 0.58, { dots: false, sites: false });
-    OP.cs = Math.cos(S.globeSpin);
-    OP.sn = Math.sin(S.globeSpin);
     const pc = project([0, 0, 0]);
-    const press = S.narrow ? 70 : 120;
     const reach = Math.max(S.w, S.h) * 0.75;
-    const scanY = Math.sin(S.t * 0.45) * R * 1.1;
-    const near = [];
-    const hasPtr = S.px > -999 && (!coarse || S.t - OP.ptrT < 2.5);
-    const lensR = S.narrow ? 64 : 96;
-    const lw = appear * globeW;
-    const playful = B <= KI.lineup;
     ctx.globalCompositeOperation = "lighter";
-
-    const ltx = hasPtr ? S.px : pc.x + Math.cos(S.t * 0.37) * R * pc.s * 0.5;
-    const lty = hasPtr ? S.py : pc.y + Math.sin(S.t * 0.53) * R * pc.s * 0.42;
-    if (!OP.lensOn) {
-      OP.lx = ltx;
-      OP.ly = lty;
-      OP.lensOn = true;
-    }
-    OP.lx = lerp(OP.lx, ltx, hasPtr ? 0.35 : 0.06);
-    OP.ly = lerp(OP.ly, lty, hasPtr ? 0.35 : 0.06);
-    const lensPts = [];
-
-    const dive = (A === KI.lineup && B === KI.micro ? Math.sin(Math.PI * e) : A === KI.globe && B === KI.tablet ? Math.sin(Math.PI * e) * 0.45 : 0) * live;
-    if (dive > 0.01) {
-      const far = Math.hypot(S.w, S.h) * 0.6;
-      for (let i = 0; i < 110; i += 1) {
-        const sd = OPEN_SEED[i * 6];
-        const ang = sd * TAU * 7.3;
-        const u = (sd * 3.1 + S.t * (0.35 + sd * 0.4)) % 1;
-        const r0 = lerp(pc.s * 0.25, far, u * u);
-        const len = (20 + 140 * u) * dive;
-        ctx.strokeStyle = rgba(i % 4 ? C.ice : C.cyan, 0.32 * dive * (1 - u * 0.6));
-        ctx.lineWidth = 0.6 + u;
-        ctx.beginPath();
-        ctx.moveTo(pc.x + Math.cos(ang) * r0, pc.y + Math.sin(ang) * r0);
-        ctx.lineTo(pc.x + Math.cos(ang) * (r0 + len), pc.y + Math.sin(ang) * (r0 + len));
-        ctx.stroke();
-      }
-    }
 
     for (const r of OP.ripples) {
       const k = 1 - r.t / 1.8;
@@ -2543,59 +1407,13 @@
       ctx.stroke();
     }
 
-    let soloW = 0;
-    OBJ.forEach((name) => {
-      const w = weightOf(KI[name]);
-      if (w <= 0.01) return;
-      const k = SOLO_K[name];
-      const H = objectHull(name, k, [0, 0.08, 0]);
-      const ba = w ** 3;
-      soloW = Math.max(soloW, ba);
-      drawObjectBody(name, H, ba, -Infinity, k, [0, 0.08, 0]);
-      if (w > 0.6) OP.hits.push({ id: name, ...H, slot: "below" });
-    });
-
-    const lineW = weightOf(KI.lineup) ** 3;
-    let scanX = -Infinity;
-    let scanP = 0;
-    if (lineW > 0.01) {
-      const hulls = OBJ.map((name, g) => objectHull(name, L.lk * OBJ_FIT[name], L.lp[g]));
-      const x0 = Math.min(...hulls.map((h) => h.cx - h.r)) - 40;
-      const x1 = Math.max(...hulls.map((h) => h.cx + h.r)) + 40;
-      scanP = OP.p >= KF[KI.lineup].b ? 1 : sm((localT(KI.lineup) - 0.42) / 0.5);
-      scanX = lerp(x0, x1, scanP);
-      hulls.forEach((H, g) => {
-        drawObjectBody(OBJ[g], H, lineW, scanX, L.lk * OBJ_FIT[OBJ[g]], L.lp[g]);
-      });
-      if (scanP > 0.001 && scanP < 0.999) {
-        const top = Math.min(...hulls.map((h) => h.cy - h.r)) - 30;
-        const bot = Math.max(...hulls.map((h) => h.cy + h.r)) + 30;
-        const lg = ctx.createLinearGradient(0, top, 0, bot);
-        lg.addColorStop(0, rgba(C.cyan, 0));
-        lg.addColorStop(0.5, rgba(C.cyan, 0.9 * lineW));
-        lg.addColorStop(1, rgba(C.cyan, 0));
-        ctx.strokeStyle = lg;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(scanX, top);
-        ctx.lineTo(scanX, bot);
-        ctx.stroke();
-        const halo = ctx.createLinearGradient(scanX - 70, 0, scanX, 0);
-        halo.addColorStop(0, rgba(C.cyan, 0));
-        halo.addColorStop(1, rgba(C.cyan, 0.08 * lineW));
-        ctx.fillStyle = halo;
-        ctx.fillRect(scanX - 70, top, 70, bot - top);
-      }
-    }
-
     for (let i = 0; i < OPEN_N; i += 1) {
       const seed = OPEN_SEED[i];
       const fa = formAt(A, i, L);
       let f = fa;
-      let ei = 0;
       if (A !== B) {
         const fb = formAt(B, i, L);
-        ei = ease(clamp((e - seed * 0.35) / 0.65, 0, 1));
+        const ei = ease(clamp((e - seed * 0.35) / 0.65, 0, 1));
         const swirl = Math.sin(ei * Math.PI) * 0.2 * live;
         const w = mix(fa.w, fb.w, ei);
         f = {
@@ -2606,18 +1424,8 @@
         };
       }
       const q = project(f.w);
-      const front = q.z >= pc.z - 0.1;
-      let alpha = appear * f.a * (0.65 + 0.35 * Math.sin(S.t * 1.4 + seed * 40));
-      let size = f.size;
-      if (fa.globe) {
-        alpha *= front ? 0.9 : lerp(0.14, 0.9, ei);
-        const band = (1 - ei) * Math.max(0, 1 - Math.abs(fa.w[1] - scanY) / 0.14);
-        alpha *= 1 + band * 1.4;
-        size *= 1 + band * 0.5;
-      }
       let { x, y } = q;
-      if (soloW > 0.01) alpha *= 1 - 0.35 * soloW;
-      if (lineW > 0.01) alpha *= x < scanX ? 1 + 0.6 * lineW : 1 - 0.5 * lineW;
+      let alpha = appear * f.a * (0.65 + 0.35 * Math.sin(S.t * 1.4 + seed * 40));
       for (const r of OP.ripples) {
         const rx = x - r.x;
         const ry = y - r.y;
@@ -2630,303 +1438,23 @@
           alpha *= 1 + k * 2.2;
         }
       }
-      const dx = x - S.px;
-      const dy = y - S.py;
-      const dd = Math.hypot(dx, dy);
-      if (live && playful && dd < press) {
-        const k = (1 - dd / press) ** 2;
-        x += (dx / (dd || 1)) * k * 22;
-        y += (dy / (dd || 1)) * k * 22;
-        alpha *= 1 + k * 2;
-      }
-      if (playful && lw < 0.3 && dd < press && near.length < 120) near.push({ x, y, f: 1 - dd / press });
-      if (lw > 0.01 && front && lensPts.length < 46 && Math.hypot(x - OP.lx, y - OP.ly) < lensR - 6) lensPts.push({ x, y, seed, col: f.col });
-      dot(x, y, size * q.s, f.col, alpha);
-      if (seed < 0.06 || seed > 0.97) glow(x, y, size * q.s * 6, f.col, 0.2 * alpha);
-    }
-
-    if (lw > 0.01) {
-      ctx.globalCompositeOperation = "source-over";
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(OP.lx, OP.ly, lensR, 0, TAU);
-      ctx.clip();
-      ctx.fillStyle = `rgba(4, 9, 28, ${0.72 * lw})`;
-      ctx.fillRect(OP.lx - lensR, OP.ly - lensR, lensR * 2, lensR * 2);
-      ctx.globalCompositeOperation = "lighter";
-      const g = ctx.createRadialGradient(OP.lx, OP.ly, 0, OP.lx, OP.ly, lensR);
-      g.addColorStop(0, rgba(C.blue, 0.16 * lw));
-      g.addColorStop(1, rgba(C.blue, 0));
-      ctx.fillStyle = g;
-      ctx.fillRect(OP.lx - lensR, OP.ly - lensR, lensR * 2, lensR * 2);
-      for (const q of lensPts) {
-        const rr = S.narrow ? 4.2 : 5.6;
-        const rot = q.seed * TAU + S.t * 0.6 * live;
-        const ring = [];
-        for (let j = 0; j < 6; j += 1) ring.push([q.x + Math.cos(rot + (j * TAU) / 6) * rr, q.y + Math.sin(rot + (j * TAU) / 6) * rr]);
-        ctx.strokeStyle = rgba(q.col, 0.75 * lw);
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ring.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-        ctx.closePath();
-        if (q.seed < 0.5) {
-          ctx.moveTo(ring[0][0], ring[0][1]);
-          ctx.lineTo(ring[0][0] + Math.cos(rot) * rr, ring[0][1] + Math.sin(rot) * rr);
-        }
-        ctx.stroke();
-        ring.forEach(([x, y], j) => dot(x, y, 1.1, j % 3 ? C.cyan : C.violet, 0.9 * lw));
-      }
-      ctx.restore();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.strokeStyle = rgba(C.cyan, 0.6 * lw);
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(OP.lx, OP.ly, lensR, 0, TAU);
-      ctx.stroke();
-      for (let j = 0; j < 24; j += 1) {
-        const a = (j / 24) * TAU + S.t * 0.15;
-        ctx.strokeStyle = rgba(C.ice, (j % 6 ? 0.25 : 0.55) * lw);
-        ctx.beginPath();
-        ctx.moveTo(OP.lx + Math.cos(a) * (lensR + 3), OP.ly + Math.sin(a) * (lensR + 3));
-        ctx.lineTo(OP.lx + Math.cos(a) * (lensR + (j % 6 ? 6 : 11)), OP.ly + Math.sin(a) * (lensR + (j % 6 ? 6 : 11)));
-        ctx.stroke();
-      }
-      const hint = lw * clamp(1 - OP.moved / 900, 0, 1) * clamp((OP.age - 1.6) / 1, 0, 1);
-      const cue = openLabelSize(0.95);
-      if (hint > 0.01) {
-        const text = hasPtr || S.narrow ? "LOOK CLOSER" : "LOOK CLOSER · MOVE ME";
-        ctx.globalCompositeOperation = "source-over";
-        ctx.font = `500 ${cue}px 'IBM Plex Mono', monospace`;
-        if ("letterSpacing" in ctx) ctx.letterSpacing = "2.2px";
-        const tw = ctx.measureText(text).width + 28;
-        if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-        const ly = OP.ly + lensR + cue + 14;
-        ctx.fillStyle = `rgba(4, 9, 28, ${0.85 * hint})`;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(OP.lx - tw / 2, ly - cue * 0.95, tw, cue * 1.9, cue);
-        else ctx.rect(OP.lx - tw / 2, ly - cue * 0.95, tw, cue * 1.9);
-        ctx.fill();
-        canvasLabel(text, OP.lx, ly, 0.9 * hint, { size: cue });
-      }
-    }
-
-    if (live && near.length > 1) {
-      ctx.lineWidth = 0.8;
-      const link = S.narrow ? 34 : 46;
-      for (let i = 0; i < near.length; i += 1) {
-        for (let j = i + 1; j < near.length; j += 1) {
-          const P1 = near[i];
-          const P2 = near[j];
-          const d = Math.hypot(P1.x - P2.x, P1.y - P2.y);
-          if (d > link) continue;
-          ctx.strokeStyle = rgba(i % 3 ? C.cyan : C.violet, (1 - d / link) * 0.9 * Math.sqrt(Math.min(P1.f, P2.f)) * appear);
-          ctx.beginPath();
-          ctx.moveTo(P1.x, P1.y);
-          ctx.lineTo(P2.x, P2.y);
-          ctx.stroke();
-        }
-      }
+      dot(x, y, f.size * q.s, f.col, alpha);
+      if (seed < 0.06 || seed > 0.97) glow(x, y, f.size * q.s * 6, f.col, 0.2 * alpha);
     }
 
     const annot = Math.round(clamp(S.h * 0.022, 15, 19));
-    const focus = OP.hover || OP.pin;
-    const lit = (id) => (focus === id ? 1 : 0);
-
-    const lw2 = weightOf(KI.lineup) ** 2;
-    if (lw2 > 0.01) {
-      OBJ.forEach((name, g) => {
-        const q = project(add(L.lp[g], [0, -L.lk * 1.32, 0]));
-        canvasLabel(OBJ_LABEL[g], q.x, q.y + annot, 0.85 * lw2 * (1 - 0.6 * scanP), { sans: true, size: annot, weight: 500 });
-      });
-    }
-
-    const mw = weightOf(KI.micro) ** 2;
+    const mw = weightOf("micro") ** 2;
     if (mw > 0.01) {
       OBJ_MOL.forEach((m, g) => {
-        const mk = L.ms * (1 + 0.28 * OP.mag[g]);
-        drawBonds(MOLS[m], L.lp[g], g, mk, mw * (1 + OP.mag[g] * 0.8), COMP[g]);
-        const c = project(L.lp[g]);
-        const r = 0.6 * mk * c.s;
+        drawBonds(MOLS[m], L.lp[g], g, L.ms, mw, COMP[g]);
         const q = project(add(L.lp[g], [0, -L.ms * 0.66, 0]));
         canvasLabel(MOL_NAME[m], q.x, q.y + annot * 0.4, 0.92 * mw, { sans: true, size: annot, weight: 600, col: mixC(C.ice, C[COMP[g]], 0.3) });
         canvasLabel(MOL_FROM[g], q.x, q.y + annot * 1.75, 0.6 * mw, { size: Math.max(11, annot - 5) });
-        if (mw > 0.5) OP.hits.push({ id: `mol-${m}`, cx: c.x, cy: c.y, r, slot: "br" });
-        if (OP.mag[g] > 0.01) {
-          ctx.strokeStyle = rgba(C[COMP[g]], 0.35 * OP.mag[g] * mw);
-          ctx.lineWidth = 1;
-          ctx.setLineDash([2, 6]);
-          ctx.beginPath();
-          ctx.arc(c.x, c.y, r * 1.08, 0, TAU);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
       });
     }
 
-    const xw = weightOf(KI.mixture) ** 4;
-    if (xw > 0.01) {
-      drawVial(xw);
-    }
-
-    const sw = weightOf(KI.separation) ** 2.5;
-    if (sw > 0.01) {
-      const T = A === KI.separation || B === KI.separation ? localT(KI.separation) : 0;
-      const P = (x, y) => project([x * L.sx, y, 0]);
-      const CH = 0.2;
-      const c0 = P(SEP.X0, SEP.Y0 + CH);
-      const c1 = P(SEP.XD, SEP.Y0 - CH);
-      const rr = (c1.y - c0.y) / 2;
-      const tube = () => {
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(c0.x, c0.y, c1.x - c0.x, c1.y - c0.y, rr);
-        else ctx.rect(c0.x, c0.y, c1.x - c0.x, c1.y - c0.y);
-      };
-      ctx.globalCompositeOperation = "source-over";
-      tube();
-      ctx.fillStyle = `rgba(5, 10, 30, ${0.6 * sw})`;
-      ctx.fill();
-      const tg = ctx.createLinearGradient(0, c0.y, 0, c1.y);
-      tg.addColorStop(0, rgba(C.ice, 0.16 * sw));
-      tg.addColorStop(0.45, rgba(C.blue, 0.05 * sw));
-      tg.addColorStop(1, rgba(C.ice, 0.1 * sw));
-      ctx.fillStyle = tg;
-      ctx.fill();
-      ctx.globalCompositeOperation = "lighter";
-      for (let x = c0.x + rr * 0.8; x < c1.x - rr * 0.6; x += 10) {
-        for (let r = 0; r < 4; r += 1) dot(x + (r % 2) * 5, c0.y + rr * (0.45 + r * 0.37), 1, C.blue, 0.22 * sw);
-      }
-      tube();
-      ctx.strokeStyle = rgba(C.ice, (0.45 + 0.4 * lit("column")) * sw);
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      if (lit("column")) glow((c0.x + c1.x) / 2, (c0.y + c1.y) / 2, (c1.x - c0.x) * 0.3, C.blue, 0.25 * sw);
-
-      const inl = P(SEP.X0 - 0.2, SEP.Y0);
-      ctx.strokeStyle = rgba(C.ice, (0.55 + 0.4 * lit("sample")) * sw);
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(inl.x, inl.y, rr * 0.7, 0, TAU);
-      ctx.moveTo(inl.x + rr * 0.7, inl.y);
-      ctx.lineTo(c0.x, inl.y);
-      ctx.moveTo(inl.x, inl.y - rr * 0.7);
-      ctx.lineTo(inl.x, inl.y - rr * 1.3);
-      ctx.stroke();
-      glow(inl.x, inl.y, rr * (1 + lit("sample")), C.violet, (0.35 + 0.4 * (1 - sm(T / 0.08))) * sw);
-
-      const d0 = P(SEP.XD + 0.06, SEP.Y0 + 0.3);
-      const d1 = P(SEP.XD + 0.4, SEP.Y0 - 0.3);
-      let hot = 0;
-      SEP.speed.forEach((_, g) => {
-        const b = sepBand(g, T);
-        hot = Math.max(hot, Math.max(0, 1 - Math.abs(b.cx - SEP.XD) / (b.bw * 3 + 0.05)));
-        if (b.past > 0 && OP.flash[g] < 0) OP.flash[g] = S.t;
-        if (b.past <= 0) OP.flash[g] = -9;
-      });
-      ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = `rgba(5, 10, 30, ${0.6 * sw})`;
-      ctx.fillRect(d0.x, d0.y, d1.x - d0.x, d1.y - d0.y);
-      ctx.globalCompositeOperation = "lighter";
-      ctx.strokeStyle = rgba(C.cyan, (0.5 + hot * 0.5 + lit("detector") * 0.3) * sw);
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(d0.x, d0.y, d1.x - d0.x, d1.y - d0.y);
-      glow((d0.x + d1.x) / 2, (d0.y + d1.y) / 2, (0.3 + hot * 0.35) * d0.s, C.cyan, (0.18 + hot * 0.6 + lit("detector") * 0.2) * sw);
-
-      const labelY = c0.y - annot * 2.1;
-      const lead = (text, x, yTop, col = C.ice) => {
-        const y = labelY;
-        canvasLabel(text, x, y, 0.9 * sw, { sans: true, size: annot, weight: 600, col });
-        ctx.strokeStyle = rgba(col, 0.35 * sw);
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x, y + annot * 0.75);
-        ctx.lineTo(x, yTop - 5);
-        ctx.stroke();
-      };
-      lead("Sample", inl.x, inl.y - rr * 1.3);
-      lead("Column", (c0.x + c1.x) / 2, c0.y);
-      lead("Detector", (d0.x + d1.x) / 2, d0.y, C.cyan);
-      OP.hits.push(
-        { id: "sample", cx: inl.x, cy: inl.y - rr * 0.6, r: rr * 1.7, slot: "tr" },
-        { id: "column", cx: (c0.x + c1.x) / 2, cy: (c0.y + c1.y) / 2, rx: (c1.x - c0.x) / 2, ry: rr * 1.6, r: rr, slot: "tr" },
-        { id: "detector", cx: (d0.x + d1.x) / 2, cy: (d0.y + d1.y) / 2, rx: (d1.x - d0.x) * 0.75, ry: (d1.y - d0.y) * 0.75, r: d1.x - d0.x, slot: "tr" }
-      );
-
-      const base0 = P(SEP.T0, SEP.YT);
-      const base1 = P(SEP.T1, SEP.YT);
-      const axTop = P(SEP.T0, SEP.YT + 0.92);
-      ctx.strokeStyle = rgba(C.ice, 0.32 * sw);
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(axTop.x, axTop.y);
-      ctx.lineTo(base0.x, base0.y);
-      ctx.lineTo(base1.x, base1.y);
-      ctx.stroke();
-      canvasLabel("Time →", base1.x, base1.y + annot * 1.1, 0.75 * sw, { sans: true, size: annot - 1, align: "end" });
-      const head = lerp(SEP.T0, SEP.T1, T);
-      const sig = (x) => SEP_PEAK.reduce((s, pk) => s + pk.h * Math.exp(-((x - pk.x) ** 2) / (2 * pk.sig * pk.sig)), 0);
-      SEP_PEAK.forEach((pk, g) => {
-        if (head < pk.x - pk.sig * 3) return;
-        ctx.fillStyle = rgba(C[COMP[g]], (0.18 + 0.16 * lit("peak")) * sw);
-        ctx.beginPath();
-        const x0 = pk.x - pk.sig * 3;
-        const x1 = Math.min(head, pk.x + pk.sig * 3);
-        ctx.moveTo(P(x0, SEP.YT).x, P(x0, SEP.YT).y);
-        for (let x = x0; x <= x1; x += pk.sig / 6) {
-          const q = P(x, SEP.YT + pk.h * Math.exp(-((x - pk.x) ** 2) / (2 * pk.sig * pk.sig)));
-          ctx.lineTo(q.x, q.y);
-        }
-        ctx.lineTo(P(x1, SEP.YT).x, P(x1, SEP.YT).y);
-        ctx.fill();
-        if (head > pk.x + pk.sig) {
-          const mid = P(pk.x, SEP.YT + pk.h / 2);
-          const top = P(pk.x, SEP.YT + pk.h);
-          OP.hits.push({ id: "peak", cx: mid.x, cy: mid.y, rx: Math.max(18, pk.sig * 2.4 * mid.s * L.sx), ry: Math.max(20, mid.y - top.y + 6), r: 30, slot: "tr" });
-          if (lit("peak")) {
-            ctx.strokeStyle = rgba(C[COMP[g]], 0.6 * sw);
-            ctx.setLineDash([3, 4]);
-            ctx.beginPath();
-            ctx.moveTo(top.x, top.y);
-            ctx.lineTo(top.x, base0.y);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
-        }
-      });
-      const trace = [];
-      for (let x = SEP.T0; x <= head; x += (SEP.T1 - SEP.T0) / 260) trace.push(P(x, SEP.YT + sig(x)));
-      if (trace.length > 1) {
-        strokePts(trace, C.cyan, 0.95 * sw, 2.2);
-        const tip = trace[trace.length - 1];
-        if (T < 0.999) glow(tip.x, tip.y, 0.14 * tip.s, C.cyan, 0.9 * sw);
-      }
-      SEP_PEAK.forEach((pk, g) => {
-        const ft = S.t - OP.flash[g];
-        if (OP.flash[g] > 0 && ft < 1.2) {
-          const q = P(pk.x, SEP.YT + pk.h);
-          glow(q.x, q.y, (0.15 + ft * 0.5) * q.s, C[COMP[g]], (1 - ft / 1.2) * 0.9 * sw);
-        }
-        const b = sepBand(g, T);
-        const settle = sm((b.past / (b.len * 0.35) - 0.8) / 0.2);
-        const tp = sepTop(g);
-        drawBonds(ANA[g], [tp[0] * L.sx, tp[1], 0], g, 0.34, settle * sw, COMP[g]);
-      });
-    }
-
-    drawFlow(L, weightOf(KI.bio) ** 2.5, annot, lit);
-    drawCulture(L, weightOf(KI.dx) ** 2.5, annot, lit);
-    drawThermal(L, weightOf(KI.mat) ** 2.5, annot, lit);
-
-    const qw = weightOf(KI.quad) ** 2;
-    if (qw > 0.01) {
-      DIVISIONS.forEach((name, g) => {
-        const q = project(add(L.lp[g], [0, -0.62, 0]));
-        canvasLabel(name, q.x, q.y, 0.9 * qw, { sans: true, size: annot + 1, weight: 600, col: mixC(C.ice, C[COMP[g]], 0.5) });
-      });
-    }
-
-    const cw = weightOf(KI.core);
-    if (cw < 0.5) OP.shock = false;
-    else if (cw > 0.96 && !OP.shock) {
+    const cw = weightOf("core");
+    if (cw > 0.96 && !OP.shock) {
       OP.shock = true;
       if (live) OP.ripples.push({ x: pc.x, y: pc.y, t: 0 });
     }
@@ -2944,7 +1472,7 @@
     glow(c.x, c.y, 0.6 * c.s, C.cyan, 0.55 * OP.after);
   }
 
-  // --k: visibility, --r: word reveal (entering), --x: exit drift (leaving). All follow scroll position.
+  // --k: visibility, --r: word reveal (entering), --x: exit drift (leaving). All follow the film's clock.
   function setOpenK(el, k, r = 1, x = 0) {
     const v = Math.round(clamp(k, 0, 1) * 1000) / 1000;
     const rv = Math.round(clamp(r, 0, 1) * 1000) / 1000;
@@ -2959,65 +1487,20 @@
     el.style.visibility = v <= 0.001 ? "hidden" : "visible";
   }
 
-  function syncNote() {
-    const el = opEls.note;
-    if (!el) return;
-    const id = OP.hover || OP.pin;
-    const h = id && hitById(id);
-    const note = h && OPEN_NOTES[id];
-    el.classList.toggle("is-on", !!note);
-    el.classList.toggle("is-pinned", !!note && OP.pin === id);
-    if (!note) return;
-    if (el._id !== id) {
-      el._id = id;
-      el.querySelector("b").textContent = note[0];
-      el.querySelector("span").textContent = note[1];
-    }
-    const wide = el.offsetWidth || 300;
-    const tall = el.offsetHeight || 90;
-    const edge = S.w - wide - 96;
-    let x;
-    let y;
-    // Each scene has an empty slot for its note, so it never sits on the headline or the diagram.
-    if (h.slot === "tr") [x, y] = [edge, S.h * 0.105];
-    else if (h.slot === "br") [x, y] = [edge, S.h * 0.915 - tall];
-    else if (h.slot === "below") [x, y] = [h.cx - wide / 2, h.cy + h.r * 0.72];
-    else {
-      const reach = (h.rx || h.r) + 22;
-      x = h.cx + reach + wide < S.w - 70 ? h.cx + reach : h.cx - reach - wide;
-      y = h.cy - tall / 2;
-    }
-    y = clamp(y, 70, S.h - tall - 30);
-    el.style.transform = `translate3d(${Math.round(clamp(x, 16, S.w - wide - 16))}px, ${Math.round(y)}px, 0)`;
-  }
-
   function syncOpening() {
     const p = OP.p;
-    const ready = reduce ? 1 : clamp((OP.age - 0.9) / 1.4, 0, 1);
     opEls.lines.forEach((el) => {
       const W = OPEN_BEATS[el.dataset.beat];
       const k = win(p, W);
       const rising = p <= W[2];
-      const r = (rising ? k : 1) * (el.dataset.beat === "see" ? ready : 1);
-      setOpenK(el, rising ? (r > 0 ? 1 : 0) : k, r, rising ? 0 : 1 - k);
+      setOpenK(el, rising ? (k > 0 ? 1 : 0) : k, rising ? k : 1, rising ? 0 : 1 - k);
       if (el.classList.contains("wm-open-scene") && k > 0) {
         const hold = clamp((p - W[1]) / (W[2] - W[1]), 0, 1);
         el.style.setProperty("--s", hold.toFixed(3));
-        if (el.dataset.beat === "pfas") DRINK?.(hold);
-        if (el.dataset.beat === "puzzle") JIGSAW?.(reduce ? 1 : clamp((p - W[0]) / (W[2] - W[0]) * 1.25 - 0.15, 0, 1));
+        if (el.dataset.beat === "drink") DRINK?.(hold);
+        if (el.dataset.beat === "puzzle") JIGSAW?.(reduce ? 1 : clamp((hold - 0.08) / 0.5, 0, 1));
       }
     });
-    syncNote();
-    if (opEls.ticks) {
-      let on = 0;
-      OPEN_CHAPTERS.forEach(([, at], i) => p >= at - 0.005 && (on = i));
-      if (opEls.rail._on !== on) {
-        opEls.rail._on = on;
-        opEls.ticks.forEach((b, i) => b.classList.toggle("is-on", i === on));
-      }
-    }
-    setOpenK(opEls.cue, clamp((OP.age - 2.4) / 1, 0, 1) * (1 - sm(p / 0.04)));
-    opEls.bar.style.setProperty("--p", p.toFixed(4));
   }
 
   /* ---------- frame ---------- */
@@ -3122,12 +1605,10 @@
     S.zoom = lerp(S.zoom, ct.zoom * (1 + Math.sin(S.t * 0.7) * 0.01), kc);
     S.shift = lerp(S.shift, ct.shift, kc);
     S.shiftY = lerp(S.shiftY, ct.shiftY, kc);
-    // Diagrams read best square-on, so the opening's parallax tilt relaxes while the separation is on screen.
-    const flat = S.opening ? Math.max(0, 1 - 0.85 * Math.min(1, weightOf(KI.separation) + weightOf(KI.bio) + weightOf(KI.dx) + weightOf(KI.mat)) - weightOf(KI.mixture)) : 1;
     const idleYaw = S.active ? 0 : Math.sin(S.t * 0.11) * (S.opening ? 0.12 : 0.3);
-    S.yaw = lerp(S.yaw, (idleYaw + S.smx * (S.active ? 0.14 : S.opening ? 0.22 : 0.38)) * flat, kc);
-    S.pitch = lerp(S.pitch, (0.16 + S.smy * (S.active ? 0.06 : S.opening ? 0.1 : 0.16)) * flat, kc);
-    S.hud = lerp(S.hud, S.opening ? 0.3 * (1 - OP.sep) : S.intro ? 0.4 : 1, Math.min(1, dt * 1.5));
+    S.yaw = lerp(S.yaw, (idleYaw + S.smx * (S.active ? 0.14 : S.opening ? 0.05 : 0.38)), kc);
+    S.pitch = lerp(S.pitch, (0.16 + S.smy * (S.active ? 0.06 : S.opening ? 0.03 : 0.16)), kc);
+    S.hud = lerp(S.hud, S.opening ? (OP.p < OPEN_BEATS.puzzle[0] ? 0.3 : 0) : S.intro ? 0.4 : 1, Math.min(1, dt * 1.5));
 
     for (const d of S.dust) {
       d.p[0] += d.v[0] * dt * speed;
@@ -3197,7 +1678,7 @@
       }).join("") +
       `<button type="button" class="wm-rail-btn wm-rail-end" data-step="6" title="Finish"><span>07</span><em>Finish</em></button>`;
     els.rail.querySelectorAll(".wm-rail-btn").forEach((b) =>
-      b.addEventListener("click", () => (b.dataset.step === "open" ? enterOpening(0) : goStep(Number(b.dataset.step))))
+      b.addEventListener("click", () => (b.dataset.step === "open" ? enterOpening() : goStep(Number(b.dataset.step))))
     );
     els.sources.querySelector(".wm-sources-list").innerHTML = S.data.sources
       .map((s) => `<li>${esc(s.label)}<span>${esc(new URL(s.url).hostname.replace(/^www\./, ""))}</span></li>`)
@@ -3661,7 +2142,7 @@
     select(ORDER[i]);
   }
 
-  function enterOpening(at = 0) {
+  function enterOpening() {
     if (!opEls.box) return;
     leaveRide();
     if (S.finale) leaveFinale();
@@ -3671,13 +2152,10 @@
     S.globeTarget = null;
     renderPanel();
     setHint();
-    startOpening(at);
+    startOpening();
   }
 
   function step(dir) {
-    const backIn = !S.active || (S.active === ORDER[0] && OP.landed);
-    if (dir < 0 && backIn && !S.finale && opEls.box) return enterOpening(0.985);
-    OP.landed = false;
     if (S.finale) {
       if (dir < 0) goStep(ORDER.length - 1);
       return;
@@ -3731,43 +2209,20 @@
 
   /* ---------- input ---------- */
 
+  const coarse = window.matchMedia("(hover: none)").matches;
+
   function onMove(e) {
     const r = canvas.getBoundingClientRect();
     S.mx = ((e.clientX - r.left) / r.width) * 2 - 1;
     S.my = ((e.clientY - r.top) / r.height) * 2 - 1;
     if (coarse && e.pointerType === "mouse") return;
-    if (S.opening && S.px > -999) OP.moved += Math.hypot(e.clientX - r.left - S.px, e.clientY - r.top - S.py);
     S.px = e.clientX - r.left;
     S.py = e.clientY - r.top;
-    OP.ptrT = S.t;
-    if (S.opening) {
-      OP.hover = OP.drag ? OP.hover : openHit(S.px, S.py);
-      if (opEls.scroll) opEls.scroll.style.cursor = OP.hover ? "pointer" : "";
-      return;
-    }
-    if (S.intro || S.finale) return;
+    if (S.opening || S.intro || S.finale) return;
     if (uniOn()) return S.uni.move(S.px, S.py);
     const hit = hitTest(e.clientX - r.left, e.clientY - r.top);
     if (!S.active) S.hover = hit;
     canvas.style.cursor = hit ? "pointer" : "default";
-  }
-
-  function inHull(pts, x, y) {
-    let inside = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [xi, yi] = pts[i];
-      const [xj, yj] = pts[j];
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  }
-
-  function openHit(x, y) {
-    for (let i = OP.hits.length - 1; i >= 0; i -= 1) {
-      const h = OP.hits[i];
-      if (h.pts ? inHull(h.pts, x, y) : Math.hypot((x - h.cx) / (h.rx || h.r), (y - h.cy) / (h.ry || h.r)) < 1) return h.id;
-    }
-    return null;
   }
 
   function hitTest(x, y) {
@@ -3795,11 +2250,7 @@
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
     if (S.opening) {
-      if (OP.dragMoved > 6) return;
-      const id = openHit(x, y);
-      if (id) OP.pin = OP.pin === id ? null : id;
-      else OP.pin = null;
-      if (!reduce && (!id || KF[OP.st.B].s === "globe")) OP.ripples.push({ x, y, t: 0 });
+      if (!reduce) OP.ripples.push({ x, y, t: 0 });
       return;
     }
     if (uniOn()) return S.uni.click(x, y);
@@ -3815,18 +2266,12 @@
   }
 
   function onWheel(e) {
-    if (S.opening) {
-      // The story is a real scrolling element; only wheel events landing on overlays are forwarded to it.
-      if (e.target.closest(".wm-open-scroll") || !opEls.scroll) return;
-      e.preventDefault();
-      opEls.scroll.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? S.h : 1);
-      return;
-    }
+    if (S.opening) return e.preventDefault();
     const inPanel = e.target.closest(".wm-panel, .wm-sources, .wm-uni-copy");
     if (inPanel && inPanel.scrollHeight > inPanel.clientHeight + 2) return;
     e.preventDefault();
     const now = performance.now();
-    // After the prologue hands over, ignore the rest of that scroll gesture (including momentum) until it pauses.
+    // After the prologue hands over, ignore any scroll gesture already under way (including momentum) until it pauses.
     if (now < OP.quietUntil) {
       OP.quietUntil = Math.max(OP.quietUntil, now + 320);
       S.wheelAcc = 0;
@@ -3844,19 +2289,11 @@
   function onKey(e) {
     if (!S.open || S.ride) return;
     if (S.opening) {
-      if (e.target.closest("button") && (e.key === "Enter" || e.key === " ")) return;
+      // Staff shortcut: there is no on-screen skip.
       if (e.key === "Escape") {
         e.preventDefault();
-        return endOpening();
+        endOpening();
       }
-      // A focused scroller already handles arrows, Page keys, Space and Home/End natively.
-      if (e.target === opEls.scroll) return;
-      const fwd = ["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key);
-      const back = ["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key);
-      if (!fwd && !back) return;
-      e.preventDefault();
-      opEls.scroll?.focus({ preventScroll: true });
-      opEls.scroll?.scrollBy({ top: (fwd ? 1 : -1) * S.h * 0.8, behavior: reduce ? "auto" : "smooth" });
       return;
     }
     if (uniOn() && els.sources.hidden && S.uni.key(e)) {
@@ -3895,69 +2332,26 @@
     canvas.height = Math.round(S.h * S.dpr);
   }
 
-  const endDrag = () => {
-    OP.drag = null;
-    root.classList.remove("is-dragging");
-  };
-  // During the opening the scroll layer sits above the canvas, so it receives the same pointer input.
-  [canvas, opEls.scroll].filter(Boolean).forEach((el) => {
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerdown", (e) => {
-      OP.dragMoved = 0;
-      if (!S.opening || e.pointerType === "touch" || e.button !== 0) return;
-      OP.drag = { x: e.clientX };
-      OP.spinV = 0;
-      root.classList.add("is-dragging");
-      el.setPointerCapture?.(e.pointerId);
-    });
-    el.addEventListener("pointermove", (e) => {
-      if (!OP.drag) return;
-      const d = (e.clientX - OP.drag.x) * 0.006;
-      OP.drag.x = e.clientX;
-      OP.dragMoved += Math.abs(d / 0.006);
-      S.globeSpin += d;
-      OP.molA += d;
-      OP.stir += d * 2.5;
-      OP.spinV = lerp(OP.spinV, d, 0.6);
-    });
-    el.addEventListener("pointerup", endDrag);
-    el.addEventListener("pointercancel", endDrag);
-    el.addEventListener("pointerleave", () => {
-      S.px = -9999;
-      S.py = -9999;
-      S.hover = null;
-      OP.hover = null;
-      S.mx = 0;
-      S.my = 0;
-    });
-    el.addEventListener("click", onClick);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerleave", () => {
+    S.px = -9999;
+    S.py = -9999;
+    S.hover = null;
+    S.mx = 0;
+    S.my = 0;
   });
+  canvas.addEventListener("click", onClick);
   root.addEventListener("wheel", onWheel, { passive: false });
   root.addEventListener(
     "touchstart",
     (e) => {
       S.touchY = e.touches[0]?.clientY ?? null;
-      OP.touchY = S.touchY;
-      OP.touching = S.opening;
-    },
-    { passive: true }
-  );
-  root.addEventListener(
-    "touchmove",
-    (e) => {
-      if (!S.opening || OP.touchY == null) return;
-      const y = e.touches[0]?.clientY ?? OP.touchY;
-      S.px = e.touches[0]?.clientX ?? S.px;
-      S.py = y;
-      OP.ptrT = S.t;
-      OP.touchY = y;
     },
     { passive: true }
   );
   root.addEventListener(
     "touchend",
     (e) => {
-      OP.touching = false;
       if (S.opening) {
         S.touchY = null;
         return;
@@ -3971,27 +2365,9 @@
   );
   document.addEventListener("keydown", onKey);
   window.addEventListener("resize", () => {
-    if (!S.open) return;
-    const at = OP.target;
-    resize();
-    if (S.opening) setScrollProgress(at);
+    if (S.open) resize();
   });
   $(".wm-close").addEventListener("click", () => close());
-  $(".wm-open-skip")?.addEventListener("click", () => endOpening());
-  if (opEls.rail) {
-    opEls.rail.insertAdjacentHTML(
-      "beforeend",
-      OPEN_CHAPTERS.map(([name, at], i) => `<button type="button" style="--at:${at}" data-at="${at}"><span>${String(i).padStart(2, "0")}</span><em>${esc(name)}</em></button>`).join("")
-    );
-    opEls.ticks = [...opEls.rail.querySelectorAll("button")];
-    opEls.ticks.forEach((b) =>
-      b.addEventListener("click", () => {
-        const at = Number(b.dataset.at) + 0.012;
-        opEls.scroll?.scrollTo({ top: at * scrollMax(), behavior: reduce ? "auto" : "smooth" });
-        opEls.scroll?.focus({ preventScroll: true });
-      })
-    );
-  }
   $(".wm-begin").addEventListener("click", () => goStep(0));
   $(".wm-free").addEventListener("click", () => {
     hideIntro();
@@ -4093,17 +2469,6 @@
     S.opts.onClose?.();
   }
 
-  function seekOpening(at) {
-    if (!opEls.box) return;
-    if (!S.open) return;
-    if (!S.opening) enterOpening(at);
-    OP.p = OP.target = clamp(at, 0, 1);
-    OP.v = 0;
-    setScrollProgress(OP.p);
-    OP.age = 4;
-    OP.dir = 1;
-    OP.st = stageAt(OP.p);
-  }
-  window.watersMachine = { load, open, close, seekOpening };
+  window.watersMachine = { load, open, close };
 
 })();

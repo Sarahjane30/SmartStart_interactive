@@ -51,6 +51,7 @@
       if (left <= 0) machine.close();
       return;
     }
+    if (story.classList.contains("is-opening")) return; // the prologue plays by itself and moves on
     quiet += 1;
     if (quiet >= IDLE * (story.classList.contains("is-ride") ? FILM_FACTOR : 1)) ask();
   }, 1000);
@@ -84,7 +85,6 @@
   prompt.addEventListener("click", dismiss);
 
   window.addEventListener("contextmenu", (e) => e.preventDefault());
-  document.documentElement.classList.toggle("has-touch", navigator.maxTouchPoints > 0);
 
   async function ready() {
     try {
